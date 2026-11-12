@@ -4,22 +4,25 @@ from Background import CentralIslandPlatform
 from Character.Ezra import Ezra
 
 
-WINDOW_SIZE = (1280, 720)
 WINDOW_COLOR = (16, 20, 31)
 ISLAND_WIDTH_RATIO = 0.41
+ISLAND_IMAGE_WIDTH = 1475
 
 
 def main() -> None:
     pygame.init()
-    screen = pygame.display.set_mode(WINDOW_SIZE)
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     pygame.display.set_caption("Central Island")
     clock = pygame.time.Clock()
 
-    island_scale = WINDOW_SIZE[0] * ISLAND_WIDTH_RATIO / 1475
+    screen_rect = screen.get_rect()
+    island_scale = screen_rect.width * ISLAND_WIDTH_RATIO / ISLAND_IMAGE_WIDTH
     island = CentralIslandPlatform(scale=island_scale)
-    island.rect.center = (WINDOW_SIZE[0] // 2, WINDOW_SIZE[1] // 2)
-    islands = pygame.sprite.Group(island)
-    ezra = Ezra(center=(WINDOW_SIZE[0] // 2, WINDOW_SIZE[1] // 2))
+    island.rect.center = screen_rect.center
+    backgrounds = pygame.sprite.Group(island)
+
+    ezra = Ezra(center=screen_rect.center)
+    ezra.rect.bottom = island.platform_y
     characters = pygame.sprite.Group(ezra)
 
     running = True
@@ -29,9 +32,13 @@ def main() -> None:
             if event.type == pygame.QUIT:
                 running = False
 
-        characters.update(dt, pygame.key.get_pressed(), screen.get_rect())
+        previous_bottom = ezra.rect.bottom
+        characters.update(dt, pygame.key.get_pressed(), screen_rect)
+        if island.land_player(ezra.rect, previous_bottom, ezra.vertical_velocity):
+            ezra.vertical_velocity = 0.0
+
         screen.fill(WINDOW_COLOR)
-        islands.draw(screen)
+        backgrounds.draw(screen)
         characters.draw(screen)
         pygame.display.flip()
 

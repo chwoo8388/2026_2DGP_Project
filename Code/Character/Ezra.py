@@ -10,6 +10,9 @@ EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
 class Ezra(pygame.sprite.Sprite):
     """Ezra character controlled with WASD."""
 
+    GRAVITY = 1800.0
+    MAX_FALL_SPEED = 1200.0
+
     def __init__(
         self,
         center: tuple[int, int],
@@ -23,6 +26,7 @@ class Ezra(pygame.sprite.Sprite):
             raise ValueError("image_height must be greater than zero")
 
         self.speed = speed
+        self.vertical_velocity = 0.0
         self._idle_image = self._load_image("idle.png", image_height)
         self._move_image = self._load_image("move.png", image_height)
         self._move_left_image = pygame.transform.flip(self._move_image, True, False)
@@ -62,11 +66,19 @@ class Ezra(pygame.sprite.Sprite):
         else:
             next_image = self._idle_image
 
+        if vertical != 0:
+            self.vertical_velocity = vertical * self.speed
+        else:
+            self.vertical_velocity = min(
+                self.vertical_velocity + self.GRAVITY * dt,
+                self.MAX_FALL_SPEED,
+            )
+
         if self.image is not next_image:
             bottom_center = self.rect.midbottom
             self.image = next_image
             self.rect = self.image.get_rect(midbottom=bottom_center)
 
         self.rect.x += round(horizontal * self.speed * dt)
-        self.rect.y += round(vertical * self.speed * dt)
+        self.rect.y += round(self.vertical_velocity * dt)
         self.rect.clamp_ip(bounds)
