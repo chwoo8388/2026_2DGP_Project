@@ -1,6 +1,7 @@
 import pygame
 
 from Background import CentralIslandPlatform
+from Character.Dummy import Dummy
 from Character.Ezra import Ezra
 
 
@@ -19,6 +20,7 @@ def main() -> None:
 
     screen_rect = screen.get_rect()
     ezra = Ezra(center=screen_rect.center)
+    dummy = Dummy(center=screen_rect.center, size=ezra.rect.size)
     platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
     island_scale = platform_width / (
         ISLAND_IMAGE_WIDTH * CentralIslandPlatform.PLATFORM_WIDTH_RATIO
@@ -31,7 +33,11 @@ def main() -> None:
     backgrounds = pygame.sprite.Group(island)
 
     ezra.rect.bottom = island.platform_y
-    characters = pygame.sprite.Group(ezra)
+    dummy.rect.midbottom = (
+        ezra.rect.right + dummy.rect.width // 2 + 24,
+        island.platform_y,
+    )
+    characters = pygame.sprite.Group(ezra, dummy)
 
     running = True
     while running:
