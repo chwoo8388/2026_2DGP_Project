@@ -14,7 +14,7 @@ ISLAND_VERTICAL_POSITION_RATIO = 0.8
 ISLAND_IMAGE_WIDTH = 1475
 CAMERA_REFERENCE_DISTANCE = 400
 CAMERA_MIN_ZOOM = 0.6
-CAMERA_MAX_ZOOM = 2.0
+CAMERA_MAX_ZOOM = 1.5
 
 
 def main() -> None:
@@ -24,7 +24,6 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     screen_rect = screen.get_rect()
-    scene_surface = pygame.Surface(screen_rect.size)
     ezra = Ezra(center=screen_rect.center)
     dummy = Dummy(center=screen_rect.center, size=ezra.rect.size)
     platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
@@ -70,15 +69,6 @@ def main() -> None:
         )
         camera_zoom += (target_zoom - camera_zoom) * min(1.0, dt * 5)
 
-        scene_surface.fill(WINDOW_COLOR)
-        backgrounds.draw(scene_surface)
-        characters.draw(scene_surface)
-
-        scaled_size = (
-            round(screen_rect.width * camera_zoom),
-            round(screen_rect.height * camera_zoom),
-        )
-        zoomed_scene = pygame.transform.smoothscale(scene_surface, scaled_size)
         camera_center = (
             (ezra.rect.centerx + dummy.rect.centerx) / 2,
             (ezra.rect.centery + dummy.rect.centery) / 2,
@@ -88,7 +78,20 @@ def main() -> None:
             round(screen_rect.centery - camera_center[1] * camera_zoom),
         )
         screen.fill(WINDOW_COLOR)
-        screen.blit(zoomed_scene, camera_offset)
+        for group in (backgrounds, characters):
+            for sprite in group:
+                scaled_size = (
+                    max(1, round(sprite.rect.width * camera_zoom)),
+                    max(1, round(sprite.rect.height * camera_zoom)),
+                )
+                scaled_image = pygame.transform.smoothscale(
+                    sprite.image, scaled_size
+                )
+                sprite_position = (
+                    round(sprite.rect.x * camera_zoom + camera_offset[0]),
+                    round(sprite.rect.y * camera_zoom + camera_offset[1]),
+                )
+                screen.blit(scaled_image, sprite_position)
         pygame.display.flip()
 
     pygame.quit()
