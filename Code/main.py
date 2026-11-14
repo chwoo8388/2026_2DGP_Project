@@ -5,7 +5,9 @@ from Character.Ezra import Ezra
 
 
 WINDOW_COLOR = (16, 20, 31)
-ISLAND_WIDTH_RATIO = 0.41
+PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
+TILE_SIZE_MULTIPLIER = 3
+ISLAND_VERTICAL_POSITION_RATIO = 0.8
 ISLAND_IMAGE_WIDTH = 1475
 
 
@@ -16,12 +18,18 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     screen_rect = screen.get_rect()
-    island_scale = screen_rect.width * ISLAND_WIDTH_RATIO / ISLAND_IMAGE_WIDTH
+    ezra = Ezra(center=screen_rect.center)
+    platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
+    island_scale = platform_width / (
+        ISLAND_IMAGE_WIDTH * CentralIslandPlatform.PLATFORM_WIDTH_RATIO
+    ) * TILE_SIZE_MULTIPLIER
     island = CentralIslandPlatform(scale=island_scale)
-    island.rect.center = screen_rect.center
+    island.rect.center = (
+        screen_rect.centerx,
+        round(screen_rect.height * ISLAND_VERTICAL_POSITION_RATIO),
+    )
     backgrounds = pygame.sprite.Group(island)
 
-    ezra = Ezra(center=screen_rect.center)
     ezra.rect.bottom = island.platform_y
     characters = pygame.sprite.Group(ezra)
 

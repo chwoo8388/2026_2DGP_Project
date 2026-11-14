@@ -6,7 +6,7 @@ import pygame
 class CentralIslandPlatform(pygame.sprite.Sprite):
     """Draw the central island and provide a horizontal landing surface."""
 
-    PLATFORM_HEIGHT_RATIO = 0.63
+    PLATFORM_SURFACE_DEPTH_RATIO = 0.63
     PLATFORM_WIDTH_RATIO = 0.84
 
     def __init__(self, x: int = 0, y: int = 0, scale: float = 1.0) -> None:
@@ -35,7 +35,8 @@ class CentralIslandPlatform(pygame.sprite.Sprite):
 
     @property
     def platform_y(self) -> int:
-        return self.rect.top + round(self.rect.height * self.PLATFORM_HEIGHT_RATIO)
+        surface_midpoint_ratio = self.PLATFORM_SURFACE_DEPTH_RATIO / 2
+        return self.rect.top + round(self.rect.height * surface_midpoint_ratio)
 
     @property
     def platform_rect(self) -> pygame.Rect:
