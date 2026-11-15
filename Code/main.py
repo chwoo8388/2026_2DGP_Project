@@ -2,7 +2,7 @@ from math import hypot
 
 import pygame
 
-from Background import CentralIslandPlatform
+from Background import BackgroundScreen, CentralIslandPlatform
 from Character.Dummy import Dummy
 from Character.Ezra import Ezra
 
@@ -24,6 +24,7 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     screen_rect = screen.get_rect()
+    background_screen = BackgroundScreen(screen_rect.size)
     ezra = Ezra(center=screen_rect.center)
     dummy = Dummy(center=screen_rect.center, visible_height=ezra.rect.height)
     platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
@@ -78,6 +79,7 @@ def main() -> None:
             round(screen_rect.centery - camera_center[1] * camera_zoom),
         )
         screen.fill(WINDOW_COLOR)
+        screen.blit(background_screen.image, background_screen.rect)
         for group in (backgrounds, characters):
             for sprite in group:
                 scaled_size = (

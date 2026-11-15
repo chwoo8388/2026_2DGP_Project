@@ -3,6 +3,32 @@ from pathlib import Path
 import pygame
 
 
+class BackgroundScreen(pygame.sprite.Sprite):
+    """Draw a fixed full-screen background image."""
+
+    def __init__(self, size: tuple[int, int]) -> None:
+        super().__init__()
+        if size[0] <= 0 or size[1] <= 0:
+            raise ValueError("size dimensions must be greater than zero")
+
+        image_path = (
+            Path(__file__).resolve().parent.parent
+            / "Sprite"
+            / "BackGround"
+            / "BackgroundScreen.png"
+        )
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Background image not found: {image_path}")
+
+        self.image = pygame.image.load(str(image_path))
+        if pygame.display.get_surface() is not None:
+            self.image = self.image.convert_alpha()
+        if self.image.get_size() != size:
+            self.image = pygame.transform.smoothscale(self.image, size)
+
+        self.rect = self.image.get_rect(topleft=(0, 0))
+
+
 class CentralIslandPlatform(pygame.sprite.Sprite):
     """Draw the central island and provide a horizontal landing surface."""
 
