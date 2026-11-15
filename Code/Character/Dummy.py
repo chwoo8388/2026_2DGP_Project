@@ -89,10 +89,6 @@ class Dummy(pygame.sprite.Sprite):
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)
-        self.rect.x = min(
-            max(self.rect.x, bounds.left),
-            bounds.right - self.rect.width,
-        )
         self.rect.y = min(
             max(self.rect.y, bounds.top),
             bounds.bottom - self.rect.height,
