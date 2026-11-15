@@ -65,7 +65,7 @@ class Dummy(pygame.sprite.Sprite):
         bounds: pygame.Rect,
     ) -> None:
         horizontal = int(keys[pygame.K_RIGHT]) - int(keys[pygame.K_LEFT])
-        vertical = int(keys[pygame.K_DOWN]) - int(keys[pygame.K_UP])
+        vertical = int(keys[pygame.K_DOWN])
         moving = horizontal != 0 or vertical != 0
         if horizontal != 0:
             self._facing_left = horizontal < 0

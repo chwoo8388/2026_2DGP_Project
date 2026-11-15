@@ -172,7 +172,7 @@ class Ezra(pygame.sprite.Sprite):
         vertical = (
             0
             if guarding
-            else int(keys[pygame.K_s]) - int(keys[pygame.K_w])
+            else int(keys[pygame.K_s])
         )
         moving = horizontal != 0 or vertical != 0
         if horizontal != 0:
