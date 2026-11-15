@@ -108,16 +108,23 @@ def main() -> None:
         screen.blit(background_screen.image, background_screen.rect)
         for group in (backgrounds, characters):
             for sprite in group:
+                render_image = sprite.image
+                render_rect = sprite.rect
+                if sprite is ezra and ezra.is_dashing:
+                    render_image = ezra.dash_effect_image
+                    render_rect = render_image.get_rect(
+                        center=ezra.dash_effect_center
+                    )
                 scaled_size = (
-                    max(1, round(sprite.rect.width * camera_zoom)),
-                    max(1, round(sprite.rect.height * camera_zoom)),
+                    max(1, round(render_rect.width * camera_zoom)),
+                    max(1, round(render_rect.height * camera_zoom)),
                 )
                 scaled_image = pygame.transform.smoothscale(
-                    sprite.image, scaled_size
+                    render_image, scaled_size
                 )
                 sprite_position = (
-                    round(sprite.rect.x * camera_zoom + camera_offset[0]),
-                    round(sprite.rect.y * camera_zoom + camera_offset[1]),
+                    round(render_rect.x * camera_zoom + camera_offset[0]),
+                    round(render_rect.y * camera_zoom + camera_offset[1]),
                 )
                 screen.blit(scaled_image, sprite_position)
         pygame.display.flip()
