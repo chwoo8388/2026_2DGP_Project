@@ -12,6 +12,7 @@ SCREEN_SIZE = (1440, 900)
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
+ISLAND_HORIZONTAL_SCALE = 1.2
 ISLAND_IMAGE_WIDTH = 1475
 CAMERA_REFERENCE_DISTANCE = 400
 CAMERA_MIN_ZOOM = 0.6
@@ -35,7 +36,10 @@ def main() -> None:
     island_scale = platform_width / (
         ISLAND_IMAGE_WIDTH * CentralIslandPlatform.PLATFORM_WIDTH_RATIO
     ) * TILE_SIZE_MULTIPLIER
-    island = CentralIslandPlatform(scale=island_scale)
+    island = CentralIslandPlatform(
+        scale=island_scale,
+        horizontal_scale=ISLAND_HORIZONTAL_SCALE,
+    )
     island.rect.center = (
         screen_rect.centerx,
         round(screen_rect.height * ISLAND_VERTICAL_POSITION_RATIO),
