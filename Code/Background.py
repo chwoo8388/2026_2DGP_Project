@@ -15,7 +15,7 @@ class BackgroundScreen(pygame.sprite.Sprite):
             Path(__file__).resolve().parent.parent
             / "Sprite"
             / "BackGround"
-            / "BackgroundScreen.png"
+            / "BackGroundScreen.png"
         )
         if not image_path.is_file():
             raise FileNotFoundError(f"Background image not found: {image_path}")

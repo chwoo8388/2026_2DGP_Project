@@ -24,6 +24,7 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     screen_rect = screen.get_rect()
+    print(f"화면 해상도: {screen_rect.width}x{screen_rect.height}")
     background_screen = BackgroundScreen(screen_rect.size)
     ezra = Ezra(center=screen_rect.center)
     dummy = Dummy(center=screen_rect.center, visible_height=ezra.rect.height)
