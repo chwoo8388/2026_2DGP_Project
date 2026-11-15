@@ -34,12 +34,16 @@ class Dummy(pygame.sprite.Sprite):
         self._idle_image = self._load_image(
             DUMMY_IDLE_SPRITE_PATH, visible_height
         )
+        self._idle_left_image = pygame.transform.flip(
+            self._idle_image, True, False
+        )
         self._move_image = self._load_image(
             DUMMY_MOVE_SPRITE_PATH, visible_height
         )
         self._move_left_image = pygame.transform.flip(
             self._move_image, True, False
         )
+        self._facing_left = False
         self.image = self._idle_image
         self.rect = self.image.get_rect(center=center)
 
@@ -63,16 +67,20 @@ class Dummy(pygame.sprite.Sprite):
         horizontal = int(keys[pygame.K_RIGHT]) - int(keys[pygame.K_LEFT])
         vertical = int(keys[pygame.K_DOWN]) - int(keys[pygame.K_UP])
         moving = horizontal != 0 or vertical != 0
+        if horizontal != 0:
+            self._facing_left = horizontal < 0
 
         if moving:
             distance = hypot(horizontal, vertical)
             horizontal /= distance
             vertical /= distance
             next_image = (
-                self._move_left_image if horizontal < 0 else self._move_image
+                self._move_left_image if self._facing_left else self._move_image
             )
         else:
-            next_image = self._idle_image
+            next_image = (
+                self._idle_left_image if self._facing_left else self._idle_image
+            )
 
         if vertical != 0:
             self.vertical_velocity = vertical * self.speed

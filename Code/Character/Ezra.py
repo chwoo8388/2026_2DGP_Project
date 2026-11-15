@@ -37,12 +37,16 @@ class Ezra(pygame.sprite.Sprite):
         self.speed = speed
         self.vertical_velocity = 0.0
         self._idle_image = self._load_image("idle.png", visible_height)
+        self._idle_left_image = pygame.transform.flip(
+            self._idle_image, True, False
+        )
         self._move_image = self._load_image("move.png", visible_height)
         self._guard_image = self._load_image("gud.png", visible_height)
         self._move_left_image = pygame.transform.flip(self._move_image, True, False)
         self._dash_effect_frames = self._load_dash_effect_frames(visible_height)
         self._dash_frame_index = 0
         self._last_direction = (1.0, 0.0)
+        self._facing_left = False
         self._dash_key_was_pressed = False
         self._is_dashing = False
         self._dash_elapsed = 0.0
@@ -164,6 +168,9 @@ class Ezra(pygame.sprite.Sprite):
             else int(keys[pygame.K_s]) - int(keys[pygame.K_w])
         )
         moving = horizontal != 0 or vertical != 0
+        if horizontal != 0:
+            self._facing_left = horizontal < 0
+
         if moving:
             direction_length = hypot(horizontal, vertical)
             direction = (
@@ -188,10 +195,12 @@ class Ezra(pygame.sprite.Sprite):
             horizontal /= distance
             vertical /= distance
             next_image = (
-                self._move_left_image if horizontal < 0 else self._move_image
+                self._move_left_image if self._facing_left else self._move_image
             )
         else:
-            next_image = self._idle_image
+            next_image = (
+                self._idle_left_image if self._facing_left else self._idle_image
+            )
 
         if vertical != 0:
             self.vertical_velocity = vertical * self.speed
