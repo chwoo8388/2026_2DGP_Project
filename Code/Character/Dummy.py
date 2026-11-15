@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pygame
 
+from Character.SpriteUtils import scale_to_visible_height
+
 
 DUMMY_SPRITE_PATH = (
     Path(__file__).resolve().parents[2] / "Sprite" / "Dummy" / "idle.png"
@@ -11,10 +13,10 @@ DUMMY_SPRITE_PATH = (
 class Dummy(pygame.sprite.Sprite):
     """A stationary character displayed with the Dummy idle sprite."""
 
-    def __init__(self, center: tuple[int, int], size: tuple[int, int]) -> None:
+    def __init__(self, center: tuple[int, int], visible_height: int) -> None:
         super().__init__()
-        if size[0] <= 0 or size[1] <= 0:
-            raise ValueError("size dimensions must be greater than zero")
+        if visible_height <= 0:
+            raise ValueError("visible_height must be greater than zero")
         if not DUMMY_SPRITE_PATH.is_file():
             raise FileNotFoundError(
                 f"Dummy sprite image not found: {DUMMY_SPRITE_PATH}"
@@ -24,7 +26,7 @@ class Dummy(pygame.sprite.Sprite):
         if pygame.display.get_surface() is not None:
             image = image.convert_alpha()
 
-        self.image = pygame.transform.smoothscale(image, size)
+        self.image = scale_to_visible_height(image, visible_height)
         self.rect = self.image.get_rect(center=center)
 
     def update(

@@ -25,7 +25,7 @@ def main() -> None:
 
     screen_rect = screen.get_rect()
     ezra = Ezra(center=screen_rect.center)
-    dummy = Dummy(center=screen_rect.center, size=ezra.rect.size)
+    dummy = Dummy(center=screen_rect.center, visible_height=ezra.rect.height)
     platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
     island_scale = platform_width / (
         ISLAND_IMAGE_WIDTH * CentralIslandPlatform.PLATFORM_WIDTH_RATIO

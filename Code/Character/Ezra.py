@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pygame
 
+from Character.SpriteUtils import scale_to_visible_height
+
 
 EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
 
@@ -17,24 +19,24 @@ class Ezra(pygame.sprite.Sprite):
         self,
         center: tuple[int, int],
         speed: float = 280.0,
-        image_height: int = 180,
+        visible_height: int = 180,
     ) -> None:
         super().__init__()
         if speed <= 0:
             raise ValueError("speed must be greater than zero")
-        if image_height <= 0:
-            raise ValueError("image_height must be greater than zero")
+        if visible_height <= 0:
+            raise ValueError("visible_height must be greater than zero")
 
         self.speed = speed
         self.vertical_velocity = 0.0
-        self._idle_image = self._load_image("idle.png", image_height)
-        self._move_image = self._load_image("move.png", image_height)
+        self._idle_image = self._load_image("idle.png", visible_height)
+        self._move_image = self._load_image("move.png", visible_height)
         self._move_left_image = pygame.transform.flip(self._move_image, True, False)
         self.image = self._idle_image
         self.rect = self.image.get_rect(center=center)
 
     @staticmethod
-    def _load_image(filename: str, height: int) -> pygame.Surface:
+    def _load_image(filename: str, visible_height: int) -> pygame.Surface:
         image_path = EZRA_SPRITE_DIR / filename
         if not image_path.is_file():
             raise FileNotFoundError(f"Ezra sprite image not found: {image_path}")
@@ -43,8 +45,7 @@ class Ezra(pygame.sprite.Sprite):
         if pygame.display.get_surface() is not None:
             image = image.convert_alpha()
 
-        width = round(image.get_width() * height / image.get_height())
-        return pygame.transform.smoothscale(image, (width, height))
+        return scale_to_visible_height(image, visible_height)
 
     def update(
         self,
