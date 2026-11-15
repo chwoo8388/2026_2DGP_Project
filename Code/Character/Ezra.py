@@ -18,6 +18,7 @@ class Ezra(pygame.sprite.Sprite):
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
     DASH_DURATION = 0.2
+    DASH_COOLDOWN = 0.3
     DASH_SPEED_MULTIPLIER = 5.0
     DASH_FRAME_COUNT = 8
     DASH_FRAME_ROWS = 4
@@ -50,6 +51,7 @@ class Ezra(pygame.sprite.Sprite):
         self._dash_key_was_pressed = False
         self._is_dashing = False
         self._dash_elapsed = 0.0
+        self._dash_cooldown_remaining = 0.0
         self._dash_start_center = (0, 0)
         self._dash_direction = (0.0, 0.0)
         self.image = self._idle_image
@@ -154,8 +156,13 @@ class Ezra(pygame.sprite.Sprite):
             self._dash_key_was_pressed = keys[pygame.K_l]
             if self._dash_elapsed >= self.DASH_DURATION:
                 self._is_dashing = False
+                self._dash_cooldown_remaining = self.DASH_COOLDOWN
             return
 
+        self._dash_cooldown_remaining = max(
+            0.0,
+            self._dash_cooldown_remaining - dt,
+        )
         guarding = keys[pygame.K_f]
         horizontal = (
             0
@@ -182,7 +189,12 @@ class Ezra(pygame.sprite.Sprite):
             direction = self._last_direction
 
         dash_pressed = keys[pygame.K_l]
-        if dash_pressed and not self._dash_key_was_pressed and not guarding:
+        if (
+            dash_pressed
+            and not self._dash_key_was_pressed
+            and not guarding
+            and self._dash_cooldown_remaining == 0.0
+        ):
             self._start_dash(direction)
             self._dash_key_was_pressed = True
             return
