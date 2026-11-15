@@ -13,7 +13,7 @@ DASH_EFFECT_SPRITE_PATH = (
 
 
 class Ezra(pygame.sprite.Sprite):
-    """Ezra character controlled with WASD."""
+    """Ezra uses A/D to move, S to guard, and L to dash."""
 
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
@@ -43,8 +43,15 @@ class Ezra(pygame.sprite.Sprite):
         )
         self._move_image = self._load_image("move.png", visible_height)
         self._guard_image = self._load_image("gud.png", visible_height)
+        self._guard_left_image = pygame.transform.flip(
+            self._guard_image, True, False
+        )
         self._move_left_image = pygame.transform.flip(self._move_image, True, False)
         self._dash_effect_frames = self._load_dash_effect_frames(visible_height)
+        self._dash_effect_frames_left = tuple(
+            pygame.transform.flip(frame, True, False)
+            for frame in self._dash_effect_frames
+        )
         self._dash_frame_index = 0
         self._last_direction = (1.0, 0.0)
         self._facing_left = False
@@ -105,7 +112,12 @@ class Ezra(pygame.sprite.Sprite):
 
     @property
     def dash_effect_image(self) -> pygame.Surface:
-        return self._dash_effect_frames[self._dash_frame_index]
+        frames = (
+            self._dash_effect_frames_left
+            if self._facing_left
+            else self._dash_effect_frames
+        )
+        return frames[self._dash_frame_index]
 
     @property
     def dash_effect_center(self) -> tuple[int, int]:
@@ -163,20 +175,13 @@ class Ezra(pygame.sprite.Sprite):
             0.0,
             self._dash_cooldown_remaining - dt,
         )
-        guarding = keys[pygame.K_f]
-        horizontal = (
-            0
-            if guarding
-            else int(keys[pygame.K_d]) - int(keys[pygame.K_a])
-        )
-        vertical = (
-            0
-            if guarding
-            else int(keys[pygame.K_s])
-        )
-        moving = horizontal != 0 or vertical != 0
-        if horizontal != 0:
-            self._facing_left = horizontal < 0
+        guarding = keys[pygame.K_s]
+        input_horizontal = int(keys[pygame.K_d]) - int(keys[pygame.K_a])
+        if input_horizontal != 0:
+            self._facing_left = input_horizontal < 0
+        horizontal = 0 if guarding else input_horizontal
+        vertical = 0
+        moving = horizontal != 0
 
         if moving:
             direction_length = hypot(horizontal, vertical)
@@ -201,8 +206,10 @@ class Ezra(pygame.sprite.Sprite):
         self._dash_key_was_pressed = dash_pressed
 
         if guarding:
-            next_image = self._guard_image
-        elif moving:
+            next_image = (
+                self._guard_left_image if self._facing_left else self._guard_image
+            )
+        elif horizontal != 0:
             distance = hypot(horizontal, vertical)
             horizontal /= distance
             vertical /= distance
