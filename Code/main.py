@@ -67,10 +67,17 @@ def main() -> None:
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 running = False
 
-        previous_bottom = ezra.rect.bottom
+        previous_bottoms = {
+            character: character.rect.bottom for character in characters
+        }
         characters.update(dt, pygame.key.get_pressed(), screen_rect)
-        if island.land_player(ezra.rect, previous_bottom, ezra.vertical_velocity):
-            ezra.vertical_velocity = 0.0
+        for character in characters:
+            if island.land_player(
+                character.rect,
+                previous_bottoms[character],
+                character.vertical_velocity,
+            ):
+                character.vertical_velocity = 0.0
 
         distance = hypot(
             ezra.rect.centerx - dummy.rect.centerx,
