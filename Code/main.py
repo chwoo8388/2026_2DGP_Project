@@ -1,4 +1,4 @@
-from math import hypot
+from math import exp, hypot
 
 import pygame
 
@@ -8,6 +8,7 @@ from Character.Ezra import Ezra
 
 
 WINDOW_COLOR = (16, 20, 31)
+SCREEN_SIZE = (1440, 900)
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -19,12 +20,14 @@ CAMERA_MAX_ZOOM = 1.5
 
 def main() -> None:
     pygame.init()
-    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    monitor_size = pygame.display.get_desktop_sizes()[0]
+    screen = pygame.display.set_mode(SCREEN_SIZE, pygame.FULLSCREEN)
     pygame.display.set_caption("Central Island")
     clock = pygame.time.Clock()
 
     screen_rect = screen.get_rect()
-    print(f"화면 해상도: {screen_rect.width}x{screen_rect.height}")
+    print(f"모니터 해상도: {monitor_size[0]}x{monitor_size[1]}")
+    print(f"게임 해상도: {screen_rect.width}x{screen_rect.height}")
     background_screen = BackgroundScreen(screen_rect.size)
     ezra = Ezra(center=screen_rect.center)
     dummy = Dummy(center=screen_rect.center, visible_height=ezra.rect.height)
@@ -47,6 +50,10 @@ def main() -> None:
     characters = pygame.sprite.Group(ezra, dummy)
 
     camera_zoom = 1.0
+    camera_center = (
+        (ezra.rect.centerx + dummy.rect.centerx) / 2,
+        (ezra.rect.centery + dummy.rect.centery) / 2,
+    )
     running = True
     while running:
         dt = clock.tick(60) / 1000
@@ -69,15 +76,22 @@ def main() -> None:
             CAMERA_MIN_ZOOM,
             min(CAMERA_MAX_ZOOM, CAMERA_REFERENCE_DISTANCE / max(distance, 1)),
         )
-        camera_zoom += (target_zoom - camera_zoom) * min(1.0, dt * 5)
+        camera_smoothing = 1.0 - exp(-5 * dt)
+        camera_zoom += (target_zoom - camera_zoom) * camera_smoothing
 
-        camera_center = (
+        target_camera_center = (
             (ezra.rect.centerx + dummy.rect.centerx) / 2,
             (ezra.rect.centery + dummy.rect.centery) / 2,
         )
+        camera_center = (
+            camera_center[0]
+            + (target_camera_center[0] - camera_center[0]) * camera_smoothing,
+            camera_center[1]
+            + (target_camera_center[1] - camera_center[1]) * camera_smoothing,
+        )
         camera_offset = (
-            round(screen_rect.centerx - camera_center[0] * camera_zoom),
-            round(screen_rect.centery - camera_center[1] * camera_zoom),
+            screen_rect.centerx - camera_center[0] * camera_zoom,
+            screen_rect.centery - camera_center[1] * camera_zoom,
         )
         screen.fill(WINDOW_COLOR)
         screen.blit(background_screen.image, background_screen.rect)
