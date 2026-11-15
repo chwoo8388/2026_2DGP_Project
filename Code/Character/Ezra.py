@@ -31,6 +31,7 @@ class Ezra(pygame.sprite.Sprite):
         self.vertical_velocity = 0.0
         self._idle_image = self._load_image("idle.png", visible_height)
         self._move_image = self._load_image("move.png", visible_height)
+        self._guard_image = self._load_image("gud.png", visible_height)
         self._move_left_image = pygame.transform.flip(self._move_image, True, False)
         self.image = self._idle_image
         self.rect = self.image.get_rect(center=center)
@@ -53,11 +54,22 @@ class Ezra(pygame.sprite.Sprite):
         keys: pygame.key.ScancodeWrapper,
         bounds: pygame.Rect,
     ) -> None:
-        horizontal = int(keys[pygame.K_d]) - int(keys[pygame.K_a])
-        vertical = int(keys[pygame.K_s]) - int(keys[pygame.K_w])
+        guarding = keys[pygame.K_f]
+        horizontal = (
+            0
+            if guarding
+            else int(keys[pygame.K_d]) - int(keys[pygame.K_a])
+        )
+        vertical = (
+            0
+            if guarding
+            else int(keys[pygame.K_s]) - int(keys[pygame.K_w])
+        )
         moving = horizontal != 0 or vertical != 0
 
-        if moving:
+        if guarding:
+            next_image = self._guard_image
+        elif moving:
             distance = hypot(horizontal, vertical)
             horizontal /= distance
             vertical /= distance
