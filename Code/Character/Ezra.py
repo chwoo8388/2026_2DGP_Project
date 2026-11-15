@@ -25,7 +25,7 @@ class Ezra(pygame.sprite.Sprite):
     def __init__(
         self,
         center: tuple[int, int],
-        speed: float = 280.0,
+        speed: float = 420.0,
         visible_height: int = 180,
     ) -> None:
         super().__init__()

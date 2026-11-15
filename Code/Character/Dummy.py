@@ -21,7 +21,7 @@ class Dummy(pygame.sprite.Sprite):
         self,
         center: tuple[int, int],
         visible_height: int,
-        speed: float = 280.0,
+        speed: float = 420.0,
     ) -> None:
         super().__init__()
         if visible_height <= 0:
