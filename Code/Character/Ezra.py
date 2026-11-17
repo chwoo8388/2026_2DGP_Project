@@ -1,7 +1,7 @@
 from math import hypot
 from pathlib import Path
 
-from pico2d import SDLK_a, SDLK_d, SDLK_l, SDLK_s, load_image
+from pico2d import SDLK_a, SDLK_d, SDLK_j, SDLK_l, SDLK_s, load_image
 
 from Character.SpriteUtils import (
     Rect,
@@ -28,6 +28,9 @@ class Ezra:
     DASH_SPEED_MULTIPLIER = 5.0
     DASH_FRAME_COUNT = 8
     DASH_FRAME_ROWS = 4
+    SKILL_FRAME_DURATIONS = (0.18, 0.28)
+    HAMMER_IMPACT_ANCHOR = (0.995, 0.985)
+    HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
 
     def __init__(
         self,
@@ -52,6 +55,26 @@ class Ezra:
         self._dash_effect_frames_left = tuple(
             frame.flipped() for frame in self._dash_effect_frames
         )
+        self._skill_frame_images = tuple(
+            self._load_image(filename, visible_height)
+            for filename in (
+                "skill2_2_#87828.png",
+                "skill2_3_#87745.png",
+            )
+        )
+        self._skill_frame_images_left = tuple(
+            image.flipped() for image in self._skill_frame_images
+        )
+        self._skill_swing_effect = scale_to_visible_height(
+            load_sprite_image(EZRA_SPRITE_DIR / "skill2_3_e2_#85825.png"),
+            round(visible_height * 1.5),
+        )
+        self._skill_swing_effect_left = self._skill_swing_effect.flipped()
+        self._skill_impact_effect = scale_to_visible_height(
+            load_sprite_image(EZRA_SPRITE_DIR / "skill2_3_e_#87872.png"),
+            round(visible_height * 0.45),
+        )
+        self._skill_impact_effect_left = self._skill_impact_effect.flipped()
         self._dash_frame_index = 0
         self._last_direction = (1.0, 0.0)
         self._facing_left = False
@@ -61,6 +84,10 @@ class Ezra:
         self._dash_cooldown_remaining = 0.0
         self._dash_start_center = (0, 0)
         self._dash_direction = (0.0, 0.0)
+        self._skill_key_was_pressed = False
+        self._is_skilling = False
+        self._skill_elapsed = 0.0
+        self._skill_frame_index = 0
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -120,6 +147,107 @@ class Ezra:
     def dash_effect_center(self) -> tuple[int, int]:
         return self._dash_start_center
 
+    @property
+    def skill_effects(self) -> tuple[tuple[SpriteImage, Rect], ...]:
+        if not self._is_skilling or self._skill_frame_index != 1:
+            return ()
+
+        direction = -1 if self._facing_left else 1
+        swing_image = (
+            self._skill_swing_effect_left
+            if self._facing_left
+            else self._skill_swing_effect
+        )
+        impact_image = (
+            self._skill_impact_effect_left
+            if self._facing_left
+            else self._skill_impact_effect
+        )
+        swing_center = (
+            round(self.rect.centerx + direction * self.rect.width * 0.45),
+            round(self.rect.bottom + self.rect.height * 0.75),
+        )
+        anchor_x_ratio, anchor_y_ratio = self.HAMMER_IMPACT_ANCHOR
+        if self._facing_left:
+            anchor_x_ratio = 1 - anchor_x_ratio
+        impact_anchor = (
+            self.rect.left
+            + self.rect.width * anchor_x_ratio
+            - direction
+            * self.rect.width
+            * self.HAMMER_IMPACT_LEFT_OFFSET_RATIO,
+            self.rect.top + self.rect.height * anchor_y_ratio,
+        )
+        return (
+            (
+                swing_image,
+                Rect(
+                    round(swing_center[0] - swing_image.width / 2),
+                    round(swing_center[1] - swing_image.height / 2),
+                    swing_image.width,
+                    swing_image.height,
+                ),
+            ),
+            (
+                impact_image,
+                Rect(
+                    impact_anchor[0] - impact_image.width / 2,
+                    impact_anchor[1] - impact_image.height,
+                    impact_image.width,
+                    impact_image.height,
+                ),
+            ),
+        )
+
+    def _set_image_preserving_feet(self, image: SpriteImage) -> None:
+        if self.image is image:
+            return
+        bottom_center = self.rect.midbottom
+        self.image = image
+        self.rect = Rect(0, 0, image.width, image.height)
+        self.rect.midbottom = bottom_center
+
+    def _start_skill(self) -> None:
+        self._is_skilling = True
+        self._skill_elapsed = 0.0
+        self._skill_frame_index = 0
+        self.vertical_velocity = 0.0
+        initial_frames = (
+            self._skill_frame_images_left
+            if self._facing_left
+            else self._skill_frame_images
+        )
+        self._set_image_preserving_feet(initial_frames[0])
+
+    def _update_skill(self, dt: float, bounds: Rect) -> None:
+        self._skill_elapsed += dt
+        if self._skill_elapsed >= sum(self.SKILL_FRAME_DURATIONS):
+            self._is_skilling = False
+            idle_image = (
+                self._idle_left_image if self._facing_left else self._idle_image
+            )
+            self._set_image_preserving_feet(idle_image)
+        else:
+            self._skill_frame_index = (
+                0 if self._skill_elapsed < self.SKILL_FRAME_DURATIONS[0] else 1
+            )
+            skill_frames = (
+                self._skill_frame_images_left
+                if self._facing_left
+                else self._skill_frame_images
+            )
+            skill_image = skill_frames[self._skill_frame_index]
+            self._set_image_preserving_feet(skill_image)
+
+        self.vertical_velocity = min(
+            self.vertical_velocity + self.GRAVITY * dt,
+            self.MAX_FALL_SPEED,
+        )
+        self.rect.y = min(
+            self.rect.y + round(self.vertical_velocity * dt),
+            bounds.bottom - self.rect.height,
+        )
+
     def _start_dash(self, direction: tuple[float, float]) -> None:
         self._dash_start_center = self.rect.center
         self._dash_direction = direction
@@ -160,12 +288,19 @@ class Ezra:
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        skill_pressed = SDLK_j in keys
         if self._is_dashing:
             self._update_dash(dt, bounds)
             self._dash_key_was_pressed = SDLK_l in keys
+            self._skill_key_was_pressed = skill_pressed
             if self._dash_elapsed >= self.DASH_DURATION:
                 self._is_dashing = False
                 self._dash_cooldown_remaining = self.DASH_COOLDOWN
+            return
+
+        if self._is_skilling:
+            self._update_skill(dt, bounds)
+            self._skill_key_was_pressed = skill_pressed
             return
 
         self._dash_cooldown_remaining = max(
@@ -201,6 +336,11 @@ class Ezra:
             self._dash_key_was_pressed = True
             return
         self._dash_key_was_pressed = dash_pressed
+        if skill_pressed and not self._skill_key_was_pressed and not guarding:
+            self._skill_key_was_pressed = True
+            self._start_skill()
+            return
+        self._skill_key_was_pressed = skill_pressed
 
         if guarding:
             next_image = (

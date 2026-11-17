@@ -183,6 +183,15 @@ def main() -> None:
                     camera_offset,
                     screen_rect.height,
                 )
+                if character is ezra:
+                    for effect_image, effect_rect in ezra.skill_effects:
+                        _draw_camera_sprite(
+                            effect_image,
+                            effect_rect,
+                            camera_zoom,
+                            camera_offset,
+                            screen_rect.height,
+                        )
             update_canvas()
     finally:
         close_canvas()

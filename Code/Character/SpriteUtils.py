@@ -5,7 +5,7 @@ from pico2d import Image, load_image
 
 
 class Rect:
-    def __init__(self, x: int, y: int, width: int, height: int) -> None:
+    def __init__(self, x: float, y: float, width: int, height: int) -> None:
         self.x = x
         self.y = y
         self.width = width
@@ -16,35 +16,35 @@ class Rect:
         return self.width, self.height
 
     @property
-    def left(self) -> int:
+    def left(self) -> float:
         return self.x
 
     @left.setter
-    def left(self, value: int) -> None:
+    def left(self, value: float) -> None:
         self.x = value
 
     @property
-    def right(self) -> int:
+    def right(self) -> float:
         return self.x + self.width
 
     @right.setter
-    def right(self, value: int) -> None:
+    def right(self, value: float) -> None:
         self.x = value - self.width
 
     @property
-    def top(self) -> int:
+    def top(self) -> float:
         return self.y
 
     @top.setter
-    def top(self, value: int) -> None:
+    def top(self, value: float) -> None:
         self.y = value
 
     @property
-    def bottom(self) -> int:
+    def bottom(self) -> float:
         return self.y + self.height
 
     @bottom.setter
-    def bottom(self, value: int) -> None:
+    def bottom(self, value: float) -> None:
         self.y = value - self.height
 
     @property
@@ -72,11 +72,11 @@ class Rect:
         self.centerx, self.centery = value
 
     @property
-    def midbottom(self) -> tuple[float, int]:
+    def midbottom(self) -> tuple[float, float]:
         return self.centerx, self.bottom
 
     @midbottom.setter
-    def midbottom(self, value: tuple[float, int]) -> None:
+    def midbottom(self, value: tuple[float, float]) -> None:
         self.centerx, self.bottom = value
 
 

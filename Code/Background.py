@@ -92,7 +92,7 @@ class CentralIslandPlatform:
     def land_player(
         self,
         player_rect: Rect,
-        previous_bottom: int,
+        previous_bottom: float,
         vertical_velocity: float,
     ) -> bool:
         """Snap a falling player's feet to the platform; return whether they landed."""
