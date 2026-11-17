@@ -49,7 +49,7 @@ def _draw_camera_sprite(
 
 
 def main() -> None:
-    open_canvas(*SCREEN_SIZE, sync=True, full=True)
+    open_canvas(*SCREEN_SIZE, sync=True, full=False)
     hide_lattice()
     try:
         screen_rect = Rect(0, 0, *SCREEN_SIZE)
