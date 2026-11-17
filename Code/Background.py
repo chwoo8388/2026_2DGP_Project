@@ -1,13 +1,14 @@
 from pathlib import Path
 
-import pygame
+from pico2d import load_image
+
+from Character.SpriteUtils import Rect, SpriteImage, alpha_row_bounds
 
 
-class BackgroundScreen(pygame.sprite.Sprite):
+class BackgroundScreen:
     """Draw a fixed full-screen background image."""
 
     def __init__(self, size: tuple[int, int]) -> None:
-        super().__init__()
         if size[0] <= 0 or size[1] <= 0:
             raise ValueError("size dimensions must be greater than zero")
 
@@ -20,22 +21,17 @@ class BackgroundScreen(pygame.sprite.Sprite):
         if not image_path.is_file():
             raise FileNotFoundError(f"Background image not found: {image_path}")
 
-        self.image = pygame.image.load(str(image_path))
-        if pygame.display.get_surface() is not None:
-            self.image = self.image.convert_alpha()
-        if self.image.get_size() != size:
-            self.image = pygame.transform.smoothscale(self.image, size)
-
-        self.rect = self.image.get_rect(topleft=(0, 0))
+        image = load_image(str(image_path))
+        self.image = SpriteImage(image, size[0], size[1])
+        self.rect = Rect(0, 0, *size)
 
 
-class CentralIslandPlatform(pygame.sprite.Sprite):
+class CentralIslandPlatform:
     """Draw the central island and provide a horizontal landing surface."""
 
     PLATFORM_SURFACE_DEPTH_RATIO = 0.63
     PLATFORM_WIDTH_RATIO = 0.84
     LANDING_EDGE_GRACE_RATIO = 0.15
-    PLATFORM_ALPHA_THRESHOLD = 128
 
     def __init__(
         self,
@@ -44,7 +40,6 @@ class CentralIslandPlatform(pygame.sprite.Sprite):
         scale: float = 1.0,
         horizontal_scale: float = 1.0,
     ) -> None:
-        super().__init__()
         if scale <= 0:
             raise ValueError("scale must be greater than zero")
         if horizontal_scale <= 0:
@@ -56,29 +51,28 @@ class CentralIslandPlatform(pygame.sprite.Sprite):
             / "BackGround"
             / "central_island_tile.png"
         )
-        self.image = pygame.image.load(str(image_path))
-        if pygame.display.get_surface() is not None:
-            self.image = self.image.convert_alpha()
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Island image not found: {image_path}")
 
-        if scale != 1.0 or horizontal_scale != 1.0:
-            size = (
-                round(self.image.get_width() * scale * horizontal_scale),
-                round(self.image.get_height() * scale),
-            )
-            self.image = pygame.transform.smoothscale(self.image, size)
-
+        image = load_image(str(image_path))
+        width = max(1, round(image.w * scale * horizontal_scale))
+        height = max(1, round(image.h * scale))
+        self.image = SpriteImage(image, width, height)
+        self.rect = Rect(x, y, width, height)
         landing_row = round(
-            self.image.get_height() * self.PLATFORM_SURFACE_DEPTH_RATIO / 2
+            image.h * self.PLATFORM_SURFACE_DEPTH_RATIO / 2
         )
-        visible_pixels = [
-            x
-            for x in range(self.image.get_width())
-            if self.image.get_at((x, landing_row)).a >= self.PLATFORM_ALPHA_THRESHOLD
-        ]
-        if not visible_pixels:
-            raise ValueError("No visible platform pixels at the landing height")
-        self._platform_x_bounds = (visible_pixels[0], visible_pixels[-1] + 1)
-        self.rect = self.image.get_rect(topleft=(x, y))
+        source_left, source_right = alpha_row_bounds(
+            image_path,
+            image.w,
+            landing_row,
+            128,
+        )
+        horizontal_scale_factor = width / image.w
+        self._platform_x_bounds = (
+            round(source_left * horizontal_scale_factor),
+            round(source_right * horizontal_scale_factor),
+        )
 
     @property
     def platform_y(self) -> int:
@@ -86,9 +80,9 @@ class CentralIslandPlatform(pygame.sprite.Sprite):
         return self.rect.top + round(self.rect.height * surface_midpoint_ratio)
 
     @property
-    def platform_rect(self) -> pygame.Rect:
+    def platform_rect(self) -> Rect:
         left, right = self._platform_x_bounds
-        return pygame.Rect(
+        return Rect(
             self.rect.left + left,
             self.platform_y,
             right - left,
@@ -97,7 +91,7 @@ class CentralIslandPlatform(pygame.sprite.Sprite):
 
     def land_player(
         self,
-        player_rect: pygame.Rect,
+        player_rect: Rect,
         previous_bottom: int,
         vertical_velocity: float,
     ) -> bool:

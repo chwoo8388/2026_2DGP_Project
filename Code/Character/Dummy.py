@@ -1,9 +1,14 @@
 from math import hypot
 from pathlib import Path
 
-import pygame
+from pico2d import SDLK_DOWN, SDLK_LEFT, SDLK_RIGHT
 
-from Character.SpriteUtils import scale_to_visible_height
+from Character.SpriteUtils import (
+    Rect,
+    SpriteImage,
+    load_sprite_image,
+    scale_to_visible_height,
+)
 
 
 DUMMY_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Dummy"
@@ -11,7 +16,7 @@ DUMMY_IDLE_SPRITE_PATH = DUMMY_SPRITE_DIR / "idle.png"
 DUMMY_MOVE_SPRITE_PATH = DUMMY_SPRITE_DIR / "mov.png"
 
 
-class Dummy(pygame.sprite.Sprite):
+class Dummy:
     """A character controlled with the arrow keys."""
 
     GRAVITY = 1800.0
@@ -23,7 +28,6 @@ class Dummy(pygame.sprite.Sprite):
         visible_height: int,
         speed: float = 420.0,
     ) -> None:
-        super().__init__()
         if visible_height <= 0:
             raise ValueError("visible_height must be greater than zero")
         if speed <= 0:
@@ -34,38 +38,33 @@ class Dummy(pygame.sprite.Sprite):
         self._idle_image = self._load_image(
             DUMMY_IDLE_SPRITE_PATH, visible_height
         )
-        self._idle_left_image = pygame.transform.flip(
-            self._idle_image, True, False
-        )
+        self._idle_left_image = self._idle_image.flipped()
         self._move_image = self._load_image(
             DUMMY_MOVE_SPRITE_PATH, visible_height
         )
-        self._move_left_image = pygame.transform.flip(
-            self._move_image, True, False
-        )
+        self._move_left_image = self._move_image.flipped()
         self._facing_left = False
         self.image = self._idle_image
-        self.rect = self.image.get_rect(center=center)
+        self.rect = Rect(
+            round(center[0] - self.image.width / 2),
+            round(center[1] - self.image.height / 2),
+            self.image.width,
+            self.image.height,
+        )
 
     @staticmethod
-    def _load_image(image_path: Path, visible_height: int) -> pygame.Surface:
-        if not image_path.is_file():
-            raise FileNotFoundError(f"Dummy sprite image not found: {image_path}")
-
-        image = pygame.image.load(str(image_path))
-        if pygame.display.get_surface() is not None:
-            image = image.convert_alpha()
-
+    def _load_image(image_path: Path, visible_height: int) -> SpriteImage:
+        image = load_sprite_image(image_path)
         return scale_to_visible_height(image, visible_height)
 
     def update(
         self,
         dt: float,
-        keys: pygame.key.ScancodeWrapper,
-        bounds: pygame.Rect,
+        keys: set[int],
+        bounds: Rect,
     ) -> None:
-        horizontal = int(keys[pygame.K_RIGHT]) - int(keys[pygame.K_LEFT])
-        vertical = int(keys[pygame.K_DOWN])
+        horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
+        vertical = int(SDLK_DOWN in keys)
         moving = horizontal != 0 or vertical != 0
         if horizontal != 0:
             self._facing_left = horizontal < 0
@@ -93,7 +92,13 @@ class Dummy(pygame.sprite.Sprite):
         if self.image is not next_image:
             bottom_center = self.rect.midbottom
             self.image = next_image
-            self.rect = self.image.get_rect(midbottom=bottom_center)
+            self.rect = Rect(
+                0,
+                0,
+                self.image.width,
+                self.image.height,
+            )
+            self.rect.midbottom = bottom_center
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)

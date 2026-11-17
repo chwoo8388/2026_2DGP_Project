@@ -1,9 +1,15 @@
 from math import hypot
 from pathlib import Path
 
-import pygame
+from pico2d import SDLK_a, SDLK_d, SDLK_l, SDLK_s, load_image
 
-from Character.SpriteUtils import scale_to_visible_height
+from Character.SpriteUtils import (
+    Rect,
+    SpriteImage,
+    load_sprite_image,
+    scale_region_to_visible_height,
+    scale_to_visible_height,
+)
 
 
 EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
@@ -12,7 +18,7 @@ DASH_EFFECT_SPRITE_PATH = (
 )
 
 
-class Ezra(pygame.sprite.Sprite):
+class Ezra:
     """Ezra uses A/D to move, S to guard, and L to dash."""
 
     GRAVITY = 1800.0
@@ -29,7 +35,6 @@ class Ezra(pygame.sprite.Sprite):
         speed: float = 420.0,
         visible_height: int = 180,
     ) -> None:
-        super().__init__()
         if speed <= 0:
             raise ValueError("speed must be greater than zero")
         if visible_height <= 0:
@@ -38,19 +43,14 @@ class Ezra(pygame.sprite.Sprite):
         self.speed = speed
         self.vertical_velocity = 0.0
         self._idle_image = self._load_image("idle.png", visible_height)
-        self._idle_left_image = pygame.transform.flip(
-            self._idle_image, True, False
-        )
+        self._idle_left_image = self._idle_image.flipped()
         self._move_image = self._load_image("move.png", visible_height)
         self._guard_image = self._load_image("gud.png", visible_height)
-        self._guard_left_image = pygame.transform.flip(
-            self._guard_image, True, False
-        )
-        self._move_left_image = pygame.transform.flip(self._move_image, True, False)
+        self._guard_left_image = self._guard_image.flipped()
+        self._move_left_image = self._move_image.flipped()
         self._dash_effect_frames = self._load_dash_effect_frames(visible_height)
         self._dash_effect_frames_left = tuple(
-            pygame.transform.flip(frame, True, False)
-            for frame in self._dash_effect_frames
+            frame.flipped() for frame in self._dash_effect_frames
         )
         self._dash_frame_index = 0
         self._last_direction = (1.0, 0.0)
@@ -62,45 +62,42 @@ class Ezra(pygame.sprite.Sprite):
         self._dash_start_center = (0, 0)
         self._dash_direction = (0.0, 0.0)
         self.image = self._idle_image
-        self.rect = self.image.get_rect(center=center)
+        self.rect = Rect(
+            round(center[0] - self.image.width / 2),
+            round(center[1] - self.image.height / 2),
+            self.image.width,
+            self.image.height,
+        )
 
     @staticmethod
-    def _load_image(filename: str, visible_height: int) -> pygame.Surface:
+    def _load_image(filename: str, visible_height: int) -> SpriteImage:
         image_path = EZRA_SPRITE_DIR / filename
-        if not image_path.is_file():
-            raise FileNotFoundError(f"Ezra sprite image not found: {image_path}")
-
-        image = pygame.image.load(str(image_path))
-        if pygame.display.get_surface() is not None:
-            image = image.convert_alpha()
-
+        image = load_sprite_image(image_path)
         return scale_to_visible_height(image, visible_height)
 
     @staticmethod
     def _load_dash_effect_frames(
         visible_height: int,
-    ) -> tuple[pygame.Surface, ...]:
+    ) -> tuple[SpriteImage, ...]:
         if not DASH_EFFECT_SPRITE_PATH.is_file():
             raise FileNotFoundError(
                 f"Dash effect sprite sheet not found: {DASH_EFFECT_SPRITE_PATH}"
             )
-
-        sheet = pygame.image.load(str(DASH_EFFECT_SPRITE_PATH))
-        if pygame.display.get_surface() is not None:
-            sheet = sheet.convert_alpha()
+        sheet = load_image(str(DASH_EFFECT_SPRITE_PATH))
         if (
-            sheet.get_width() % Ezra.DASH_FRAME_COUNT != 0
-            or sheet.get_height() % Ezra.DASH_FRAME_ROWS != 0
+            sheet.w % Ezra.DASH_FRAME_COUNT != 0
+            or sheet.h % Ezra.DASH_FRAME_ROWS != 0
         ):
             raise ValueError("Dash effect sprite sheet must have an 8-by-4 frame grid")
 
-        frame_width = sheet.get_width() // Ezra.DASH_FRAME_COUNT
-        frame_height = sheet.get_height() // Ezra.DASH_FRAME_ROWS
+        frame_width = sheet.w // Ezra.DASH_FRAME_COUNT
+        frame_height = sheet.h // Ezra.DASH_FRAME_ROWS
+        top_row_bottom = sheet.h - frame_height
         return tuple(
-            scale_to_visible_height(
-                sheet.subsurface(
-                    (index * frame_width, 0, frame_width, frame_height)
-                ).copy(),
+            scale_region_to_visible_height(
+                sheet,
+                DASH_EFFECT_SPRITE_PATH,
+                (index * frame_width, top_row_bottom, frame_width, frame_height),
                 visible_height,
             )
             for index in range(Ezra.DASH_FRAME_COUNT)
@@ -111,7 +108,7 @@ class Ezra(pygame.sprite.Sprite):
         return self._is_dashing
 
     @property
-    def dash_effect_image(self) -> pygame.Surface:
+    def dash_effect_image(self) -> SpriteImage:
         frames = (
             self._dash_effect_frames_left
             if self._facing_left
@@ -131,7 +128,7 @@ class Ezra(pygame.sprite.Sprite):
         self._is_dashing = True
         self.vertical_velocity = 0.0
 
-    def _update_dash(self, dt: float, bounds: pygame.Rect) -> None:
+    def _update_dash(self, dt: float, bounds: Rect) -> None:
         self._dash_elapsed = min(
             self._dash_elapsed + dt,
             self.DASH_DURATION,
@@ -160,12 +157,12 @@ class Ezra(pygame.sprite.Sprite):
     def update(
         self,
         dt: float,
-        keys: pygame.key.ScancodeWrapper,
-        bounds: pygame.Rect,
+        keys: set[int],
+        bounds: Rect,
     ) -> None:
         if self._is_dashing:
             self._update_dash(dt, bounds)
-            self._dash_key_was_pressed = keys[pygame.K_l]
+            self._dash_key_was_pressed = SDLK_l in keys
             if self._dash_elapsed >= self.DASH_DURATION:
                 self._is_dashing = False
                 self._dash_cooldown_remaining = self.DASH_COOLDOWN
@@ -175,8 +172,8 @@ class Ezra(pygame.sprite.Sprite):
             0.0,
             self._dash_cooldown_remaining - dt,
         )
-        guarding = keys[pygame.K_s]
-        input_horizontal = int(keys[pygame.K_d]) - int(keys[pygame.K_a])
+        guarding = SDLK_s in keys
+        input_horizontal = int(SDLK_d in keys) - int(SDLK_a in keys)
         if input_horizontal != 0:
             self._facing_left = input_horizontal < 0
         horizontal = 0 if guarding else input_horizontal
@@ -193,7 +190,7 @@ class Ezra(pygame.sprite.Sprite):
         else:
             direction = self._last_direction
 
-        dash_pressed = keys[pygame.K_l]
+        dash_pressed = SDLK_l in keys
         if (
             dash_pressed
             and not self._dash_key_was_pressed
@@ -232,7 +229,8 @@ class Ezra(pygame.sprite.Sprite):
         if self.image is not next_image:
             bottom_center = self.rect.midbottom
             self.image = next_image
-            self.rect = self.image.get_rect(midbottom=bottom_center)
+            self.rect = Rect(0, 0, self.image.width, self.image.height)
+            self.rect.midbottom = bottom_center
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)
