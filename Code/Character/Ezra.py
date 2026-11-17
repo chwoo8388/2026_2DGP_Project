@@ -31,6 +31,8 @@ class Ezra:
     SKILL_FRAME_DURATIONS = (0.18, 0.28)
     HAMMER_IMPACT_ANCHOR = (0.995, 0.985)
     HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
+    SWING_EFFECT_FORWARD_OFFSET_RATIO = 0.05
+    HAMMER_WIDTH_RATIO = 60 / 479
 
     def __init__(
         self,
@@ -163,10 +165,6 @@ class Ezra:
             if self._facing_left
             else self._skill_impact_effect
         )
-        swing_center = (
-            round(self.rect.centerx + direction * self.rect.width * 0.45),
-            round(self.rect.bottom + self.rect.height * 0.75),
-        )
         anchor_x_ratio, anchor_y_ratio = self.HAMMER_IMPACT_ANCHOR
         if self._facing_left:
             anchor_x_ratio = 1 - anchor_x_ratio
@@ -178,12 +176,23 @@ class Ezra:
             * self.HAMMER_IMPACT_LEFT_OFFSET_RATIO,
             self.rect.top + self.rect.height * anchor_y_ratio,
         )
+        swing_center = (
+            impact_anchor[0]
+            - direction * swing_image.width / 2
+            + direction
+            * self.rect.width
+            * (
+                self.SWING_EFFECT_FORWARD_OFFSET_RATIO
+                + self.HAMMER_WIDTH_RATIO
+            ),
+            impact_anchor[1] - swing_image.height / 2,
+        )
         return (
             (
                 swing_image,
                 Rect(
-                    round(swing_center[0] - swing_image.width / 2),
-                    round(swing_center[1] - swing_image.height / 2),
+                    swing_center[0] - swing_image.width / 2,
+                    swing_center[1] - swing_image.height / 2,
                     swing_image.width,
                     swing_image.height,
                 ),
