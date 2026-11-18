@@ -28,6 +28,7 @@ class Ezra:
     DASH_SPEED_MULTIPLIER = 5.0
     DASH_FRAME_COUNT = 8
     DASH_FRAME_ROWS = 4
+    SKILL_COMBO_WINDOW = 0.5
     SKILL_FRAME_DURATIONS = (0.18, 0.28)
     HAMMER_IMPACT_ANCHOR = (0.995, 0.985)
     HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
@@ -67,11 +68,26 @@ class Ezra:
         self._skill_frame_images_left = tuple(
             image.flipped() for image in self._skill_frame_images
         )
+        self._skill_combo_frame_images = tuple(
+            self._load_image(filename, visible_height)
+            for filename in (
+                "skill2_4_#84965.png",
+                "skill2_5_#86187.png",
+            )
+        )
+        self._skill_combo_frame_images_left = tuple(
+            image.flipped() for image in self._skill_combo_frame_images
+        )
         self._skill_swing_effect = scale_to_visible_height(
             load_sprite_image(EZRA_SPRITE_DIR / "skill2_3_e2_#85825.png"),
             round(visible_height * 1.5),
         )
         self._skill_swing_effect_left = self._skill_swing_effect.flipped()
+        self._skill_combo_effect = scale_to_visible_height(
+            load_sprite_image(EZRA_SPRITE_DIR / "skill2_5_e2_#84196.png"),
+            round(visible_height * 0.45),
+        )
+        self._skill_combo_effect_left = self._skill_combo_effect.flipped()
         self._skill_impact_effect = scale_to_visible_height(
             load_sprite_image(EZRA_SPRITE_DIR / "skill2_3_e_#87872.png"),
             round(visible_height * 0.45),
@@ -88,6 +104,9 @@ class Ezra:
         self._dash_direction = (0.0, 0.0)
         self._skill_key_was_pressed = False
         self._is_skilling = False
+        self._skill_stage = 0
+        self._skill_combo_available = False
+        self._skill_chain_elapsed = 0.0
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
         self.image = self._idle_image
@@ -155,6 +174,28 @@ class Ezra:
             return ()
 
         direction = -1 if self._facing_left else 1
+        if self._skill_stage == 1:
+            effect_image = (
+                self._skill_combo_effect_left
+                if self._facing_left
+                else self._skill_combo_effect
+            )
+            effect_center = (
+                self.rect.centerx + direction * self.rect.width * 0.2,
+                self.rect.centery + self.rect.height * 0.2,
+            )
+            return (
+                (
+                    effect_image,
+                    Rect(
+                        effect_center[0] - effect_image.width / 2,
+                        effect_center[1] - effect_image.height / 2,
+                        effect_image.width,
+                        effect_image.height,
+                    ),
+                ),
+            )
+
         swing_image = (
             self._skill_swing_effect_left
             if self._facing_left
@@ -218,6 +259,9 @@ class Ezra:
 
     def _start_skill(self) -> None:
         self._is_skilling = True
+        self._skill_stage = 0
+        self._skill_combo_available = True
+        self._skill_chain_elapsed = 0.0
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
         self.vertical_velocity = 0.0
@@ -228,10 +272,25 @@ class Ezra:
         )
         self._set_image_preserving_feet(initial_frames[0])
 
+    def _start_skill_combo(self) -> None:
+        self._is_skilling = True
+        self._skill_stage = 1
+        self._skill_combo_available = False
+        self._skill_elapsed = 0.0
+        self._skill_frame_index = 0
+        self.vertical_velocity = 0.0
+        combo_frames = (
+            self._skill_combo_frame_images_left
+            if self._facing_left
+            else self._skill_combo_frame_images
+        )
+        self._set_image_preserving_feet(combo_frames[0])
+
     def _update_skill(self, dt: float, bounds: Rect) -> None:
         self._skill_elapsed += dt
         if self._skill_elapsed >= sum(self.SKILL_FRAME_DURATIONS):
             self._is_skilling = False
+            self._skill_stage = 0
             idle_image = (
                 self._idle_left_image if self._facing_left else self._idle_image
             )
@@ -240,11 +299,18 @@ class Ezra:
             self._skill_frame_index = (
                 0 if self._skill_elapsed < self.SKILL_FRAME_DURATIONS[0] else 1
             )
-            skill_frames = (
-                self._skill_frame_images_left
-                if self._facing_left
-                else self._skill_frame_images
-            )
+            if self._skill_stage == 1:
+                skill_frames = (
+                    self._skill_combo_frame_images_left
+                    if self._facing_left
+                    else self._skill_combo_frame_images
+                )
+            else:
+                skill_frames = (
+                    self._skill_frame_images_left
+                    if self._facing_left
+                    else self._skill_frame_images
+                )
             skill_image = skill_frames[self._skill_frame_index]
             self._set_image_preserving_feet(skill_image)
 
@@ -298,6 +364,12 @@ class Ezra:
         bounds: Rect,
     ) -> None:
         skill_pressed = SDLK_j in keys
+        skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
+        if self._skill_combo_available:
+            self._skill_chain_elapsed += dt
+            if self._skill_chain_elapsed > self.SKILL_COMBO_WINDOW:
+                self._skill_combo_available = False
+
         if self._is_dashing:
             self._update_dash(dt, bounds)
             self._dash_key_was_pressed = SDLK_l in keys
@@ -306,6 +378,14 @@ class Ezra:
                 self._is_dashing = False
                 self._dash_cooldown_remaining = self.DASH_COOLDOWN
             return
+
+        if (
+            self._skill_combo_available
+            and skill_just_pressed
+            and self._skill_chain_elapsed <= self.SKILL_COMBO_WINDOW
+            and SDLK_s not in keys
+        ):
+            self._start_skill_combo()
 
         if self._is_skilling:
             self._update_skill(dt, bounds)
