@@ -182,7 +182,8 @@ class Ezra:
             )
             effect_center = (
                 self.rect.centerx + direction * self.rect.width * 0.2,
-                self.rect.centery + self.rect.height * 0.2,
+                self.rect.centery + self.rect.height * 0.2 - 50,
+                #평타 2의 이펙트 스프라이트 위치 조절
             )
             return (
                 (
