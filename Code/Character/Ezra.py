@@ -106,6 +106,7 @@ class Ezra:
         self._is_skilling = False
         self._skill_stage = 0
         self._skill_combo_available = False
+        self._skill_combo_requested = False
         self._skill_chain_elapsed = 0.0
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
@@ -262,6 +263,7 @@ class Ezra:
         self._is_skilling = True
         self._skill_stage = 0
         self._skill_combo_available = True
+        self._skill_combo_requested = False
         self._skill_chain_elapsed = 0.0
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
@@ -277,6 +279,7 @@ class Ezra:
         self._is_skilling = True
         self._skill_stage = 1
         self._skill_combo_available = False
+        self._skill_combo_requested = False
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
         self.vertical_velocity = 0.0
@@ -290,12 +293,17 @@ class Ezra:
     def _update_skill(self, dt: float, bounds: Rect) -> None:
         self._skill_elapsed += dt
         if self._skill_elapsed >= sum(self.SKILL_FRAME_DURATIONS):
-            self._is_skilling = False
-            self._skill_stage = 0
-            idle_image = (
-                self._idle_left_image if self._facing_left else self._idle_image
-            )
-            self._set_image_preserving_feet(idle_image)
+            if self._skill_stage == 0 and self._skill_combo_requested:
+                self._start_skill_combo()
+            else:
+                self._is_skilling = False
+                self._skill_stage = 0
+                idle_image = (
+                    self._idle_left_image
+                    if self._facing_left
+                    else self._idle_image
+                )
+                self._set_image_preserving_feet(idle_image)
         else:
             self._skill_frame_index = (
                 0 if self._skill_elapsed < self.SKILL_FRAME_DURATIONS[0] else 1
@@ -386,7 +394,11 @@ class Ezra:
             and self._skill_chain_elapsed <= self.SKILL_COMBO_WINDOW
             and SDLK_s not in keys
         ):
-            self._start_skill_combo()
+            if self._is_skilling:
+                self._skill_combo_requested = True
+                self._skill_combo_available = False
+            else:
+                self._start_skill_combo()
 
         if self._is_skilling:
             self._update_skill(dt, bounds)
