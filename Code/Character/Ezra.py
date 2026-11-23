@@ -30,6 +30,7 @@ class Ezra:
     DASH_FRAME_ROWS = 4
     SKILL_COMBO_WINDOW = 1
     SKILL_FINISHER_WINDOW = 0.5
+    SKILL_COOLDOWN = 0.4
     SKILL_FRAME_DURATIONS = (0.18, 0.28)
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
@@ -124,6 +125,7 @@ class Ezra:
         self._dash_start_center = (0, 0)
         self._dash_direction = (0.0, 0.0)
         self._skill_key_was_pressed = False
+        self._skill_cooldown_remaining = 0.0
         self._is_skilling = False
         self._skill_stage = 0
         self._skill_combo_available = False
@@ -396,6 +398,7 @@ class Ezra:
             else:
                 self._is_skilling = False
                 self._skill_stage = 0
+                self._skill_cooldown_remaining = self.SKILL_COOLDOWN
                 idle_image = (
                     self._idle_left_image
                     if self._facing_left
@@ -485,6 +488,10 @@ class Ezra:
     ) -> None:
         skill_pressed = SDLK_j in keys
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
+        self._skill_cooldown_remaining = max(
+            0.0,
+            self._skill_cooldown_remaining - dt,
+        )
         if self._skill_combo_available:
             self._skill_chain_elapsed += dt
             if self._skill_chain_elapsed > self.SKILL_COMBO_WINDOW:
@@ -506,6 +513,7 @@ class Ezra:
         if (
             self._skill_combo_available
             and skill_just_pressed
+            and self._skill_cooldown_remaining == 0.0
             and self._skill_chain_elapsed <= self.SKILL_COMBO_WINDOW
             and SDLK_s not in keys
         ):
@@ -518,6 +526,7 @@ class Ezra:
         if (
             self._skill_finisher_available
             and skill_just_pressed
+            and self._skill_cooldown_remaining == 0.0
             and self._skill_finisher_elapsed <= self.SKILL_FINISHER_WINDOW
             and SDLK_s not in keys
         ):
@@ -565,7 +574,12 @@ class Ezra:
             self._dash_key_was_pressed = True
             return
         self._dash_key_was_pressed = dash_pressed
-        if skill_pressed and not self._skill_key_was_pressed and not guarding:
+        if (
+            skill_pressed
+            and not self._skill_key_was_pressed
+            and self._skill_cooldown_remaining == 0.0
+            and not guarding
+        ):
             self._skill_key_was_pressed = True
             self._start_skill()
             return
