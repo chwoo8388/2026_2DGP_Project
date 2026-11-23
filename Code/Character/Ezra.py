@@ -35,6 +35,7 @@ class Ezra:
     HITBOX_HEIGHT_RATIO = 0.9
     ATTACK_WIDTH_RATIO = 1.5
     ATTACK_HEIGHT_RATIO = 0.85
+    ATTACK_OVERLAP_RATIO = 1 / 2
     HAMMER_IMPACT_ANCHOR = (0.995, 0.985)
     HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
     SWING_EFFECT_FORWARD_OFFSET_RATIO = 0.09
@@ -198,7 +199,12 @@ class Ezra:
         body = self.hitbox
         width = max(1, round(body.width * self.ATTACK_WIDTH_RATIO))
         height = max(1, round(body.height * self.ATTACK_HEIGHT_RATIO))
-        left = body.left - width if self._facing_left else body.right
+        overlap = round(width * self.ATTACK_OVERLAP_RATIO)
+        left = (
+            body.left - width + overlap
+            if self._facing_left
+            else body.right - overlap
+        )
         return Rect(
             round(left),
             round(body.centery - height / 2),
