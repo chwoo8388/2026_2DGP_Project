@@ -53,7 +53,7 @@ class Ezra:
 
         self.speed = speed
         self.vertical_velocity = 0.0
-        self._idle_image = self._load_image("idle.png", visible_height)
+        self._idle_image = self._load_image("skill2_1.png", visible_height)
         self._idle_left_image = self._idle_image.flipped()
         self._move_image = self._load_image("move.png", visible_height)
         self._guard_image = self._load_image("gud.png", visible_height)
