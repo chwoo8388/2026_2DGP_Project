@@ -79,6 +79,14 @@ class Rect:
     def midbottom(self, value: tuple[float, float]) -> None:
         self.centerx, self.bottom = value
 
+    def intersects(self, other: "Rect") -> bool:
+        return (
+            self.left < other.right
+            and self.right > other.left
+            and self.top < other.bottom
+            and self.bottom > other.top
+        )
+
 
 class SpriteImage:
     def __init__(

@@ -31,6 +31,10 @@ class Ezra:
     SKILL_COMBO_WINDOW = 1
     SKILL_FINISHER_WINDOW = 0.5
     SKILL_FRAME_DURATIONS = (0.18, 0.28)
+    HITBOX_WIDTH_RATIO = 0.7
+    HITBOX_HEIGHT_RATIO = 0.9
+    ATTACK_WIDTH_RATIO = 1.5
+    ATTACK_HEIGHT_RATIO = 0.85
     HAMMER_IMPACT_ANCHOR = (0.995, 0.985)
     HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
     SWING_EFFECT_FORWARD_OFFSET_RATIO = 0.09
@@ -174,6 +178,33 @@ class Ezra:
     @property
     def is_dashing(self) -> bool:
         return self._is_dashing
+
+    @property
+    def hitbox(self) -> Rect:
+        width = max(1, round(self.rect.width * self.HITBOX_WIDTH_RATIO))
+        height = max(1, round(self.rect.height * self.HITBOX_HEIGHT_RATIO))
+        return Rect(
+            round(self.rect.centerx - width / 2),
+            round(self.rect.bottom - height),
+            width,
+            height,
+        )
+
+    @property
+    def attack_hitbox(self) -> Rect | None:
+        if not self._is_skilling or self._skill_frame_index != 1:
+            return None
+
+        body = self.hitbox
+        width = max(1, round(body.width * self.ATTACK_WIDTH_RATIO))
+        height = max(1, round(body.height * self.ATTACK_HEIGHT_RATIO))
+        left = body.left - width if self._facing_left else body.right
+        return Rect(
+            round(left),
+            round(body.centery - height / 2),
+            width,
+            height,
+        )
 
     @property
     def dash_effect_image(self) -> SpriteImage:

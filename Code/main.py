@@ -6,8 +6,10 @@ from pico2d import (
     SDL_KEYUP,
     SDL_QUIT,
     SDLK_ESCAPE,
+    SDLK_F1,
     clear_canvas,
     close_canvas,
+    draw_rectangle,
     get_events,
     hide_lattice,
     open_canvas,
@@ -48,6 +50,20 @@ def _draw_camera_sprite(
     )
 
 
+def _draw_camera_rect(
+    rect: Rect,
+    zoom: float,
+    camera_offset: tuple[float, float],
+    screen_height: int,
+    color: tuple[int, int, int],
+) -> None:
+    left = rect.left * zoom + camera_offset[0]
+    right = rect.right * zoom + camera_offset[0]
+    bottom = screen_height - (rect.bottom * zoom + camera_offset[1])
+    top = screen_height - (rect.top * zoom + camera_offset[1])
+    draw_rectangle(left, bottom, right, top, *color)
+
+
 def main() -> None:
     open_canvas(*SCREEN_SIZE, sync=True, full=False)
     hide_lattice()
@@ -84,6 +100,7 @@ def main() -> None:
             (ezra.rect.centery + dummy.rect.centery) / 2,
         )
         pressed_keys: set[int] = set()
+        show_hitboxes = True
         running = True
         previous_time = perf_counter()
         while running:
@@ -97,6 +114,8 @@ def main() -> None:
                     if event.key == SDLK_ESCAPE:
                         running = False
                     elif event.key is not None:
+                        if event.key == SDLK_F1 and event.key not in pressed_keys:
+                            show_hitboxes = not show_hitboxes
                         pressed_keys.add(event.key)
                 elif event.type == SDL_KEYUP and event.key is not None:
                     pressed_keys.discard(event.key)
@@ -115,6 +134,12 @@ def main() -> None:
                     character.vertical_velocity,
                 ):
                     character.vertical_velocity = 0.0
+
+            attack_hitbox = ezra.attack_hitbox
+            attack_hits_dummy = (
+                attack_hitbox is not None
+                and attack_hitbox.intersects(dummy.hitbox)
+            )
 
             distance = hypot(
                 ezra.rect.centerx - dummy.rect.centerx,
@@ -192,6 +217,23 @@ def main() -> None:
                             camera_offset,
                             screen_rect.height,
                         )
+            if show_hitboxes:
+                for character in characters:
+                    _draw_camera_rect(
+                        character.hitbox,
+                        camera_zoom,
+                        camera_offset,
+                        screen_rect.height,
+                        (60, 220, 100),
+                    )
+                if attack_hitbox is not None:
+                    _draw_camera_rect(
+                        attack_hitbox,
+                        camera_zoom,
+                        camera_offset,
+                        screen_rect.height,
+                        (255, 200, 40) if attack_hits_dummy else (255, 70, 50),
+                    )
             update_canvas()
     finally:
         close_canvas()

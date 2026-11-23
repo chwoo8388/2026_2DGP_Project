@@ -21,6 +21,8 @@ class Dummy:
 
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
+    HITBOX_WIDTH_RATIO = 0.7
+    HITBOX_HEIGHT_RATIO = 0.9
 
     def __init__(
         self,
@@ -50,6 +52,17 @@ class Dummy:
             round(center[1] - self.image.height / 2),
             self.image.width,
             self.image.height,
+        )
+
+    @property
+    def hitbox(self) -> Rect:
+        width = max(1, round(self.rect.width * self.HITBOX_WIDTH_RATIO))
+        height = max(1, round(self.rect.height * self.HITBOX_HEIGHT_RATIO))
+        return Rect(
+            round(self.rect.centerx - width / 2),
+            round(self.rect.bottom - height),
+            width,
+            height,
         )
 
     @staticmethod
