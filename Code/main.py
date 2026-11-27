@@ -114,6 +114,8 @@ def main() -> None:
         red_ui_image = load_image(
             str(CHARACTER_UI_DIR / "Red_CharacterUI.png")
         )
+        blue_portrait_image = load_image(str(ezra.UI_PORTRAIT_PATH))
+        red_portrait_image = load_image(str(dummy.UI_PORTRAIT_PATH))
         blue_ui_height = round(
             CHARACTER_UI_WIDTH * blue_ui_image.h / blue_ui_image.w
         )
@@ -128,6 +130,33 @@ def main() -> None:
             CHARACTER_UI_WIDTH,
             red_ui_height,
             flip_horizontal=True,
+        )
+        blue_portrait = SpriteImage(
+            blue_portrait_image,
+            CHARACTER_UI_WIDTH,
+            round(
+                CHARACTER_UI_WIDTH
+                * blue_portrait_image.h
+                / blue_portrait_image.w
+            ),
+        )
+        red_portrait = SpriteImage(
+            red_portrait_image,
+            CHARACTER_UI_WIDTH,
+            round(
+                CHARACTER_UI_WIDTH
+                * red_portrait_image.h
+                / red_portrait_image.w
+            ),
+            flip_horizontal=True,
+        )
+        blue_ui_center = (
+            CHARACTER_UI_MARGIN + blue_ui.width / 2,
+            CHARACTER_UI_MARGIN + blue_ui.height / 2,
+        )
+        red_ui_center = (
+            screen_rect.width - CHARACTER_UI_MARGIN - red_ui.width / 2,
+            CHARACTER_UI_MARGIN + red_ui.height / 2,
         )
         platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
         island_scale = (
@@ -305,16 +334,10 @@ def main() -> None:
                 screen_rect.height,
                 (255, 70, 70),
             )
-            blue_ui.draw(
-                CHARACTER_UI_MARGIN + blue_ui.width / 2,
-                CHARACTER_UI_MARGIN + blue_ui.height / 2,
-            )
-            red_ui.draw(
-                screen_rect.width
-                - CHARACTER_UI_MARGIN
-                - red_ui.width / 2,
-                CHARACTER_UI_MARGIN + red_ui.height / 2,
-            )
+            blue_ui.draw(*blue_ui_center)
+            blue_portrait.draw(*blue_ui_center)
+            red_ui.draw(*red_ui_center)
+            red_portrait.draw(*red_ui_center)
             update_canvas()
     finally:
         close_canvas()

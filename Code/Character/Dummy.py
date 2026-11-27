@@ -19,6 +19,7 @@ EZRA_MOVE_SPRITE_PATH = EZRA_SPRITE_DIR / "move.png"
 class Dummy:
     """A character controlled with the arrow keys."""
 
+    UI_PORTRAIT_PATH = EZRA_SPRITE_DIR.parent / "UI" / "Ezra_CharacterPortrait.png"
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
     HITBOX_WIDTH_RATIO = 0.7

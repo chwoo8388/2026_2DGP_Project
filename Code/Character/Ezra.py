@@ -13,6 +13,12 @@ from Character.SpriteUtils import (
 
 
 EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
+EZRA_UI_PORTRAIT_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "Sprite"
+    / "UI"
+    / "Ezra_CharacterPortrait.png"
+)
 DASH_EFFECT_SPRITE_PATH = (
     Path(__file__).resolve().parents[2] / "Sprite" / "VFX" / "dash_effect(red).png"
 )
@@ -21,6 +27,7 @@ DASH_EFFECT_SPRITE_PATH = (
 class Ezra:
     """Ezra uses A/D to move, S to guard, and L to dash."""
 
+    UI_PORTRAIT_PATH = EZRA_UI_PORTRAIT_PATH
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
     DASH_DURATION = 0.2
