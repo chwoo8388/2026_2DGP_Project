@@ -187,6 +187,7 @@ def main() -> None:
         )
         pressed_keys: set[int] = set()
         show_hitboxes = True
+        dummy_hit_during_attack = False
         running = True
         previous_time = perf_counter()
         while running:
@@ -226,6 +227,11 @@ def main() -> None:
                 attack_hitbox is not None
                 and attack_hitbox.intersects(dummy.hitbox)
             )
+            if attack_hitbox is None:
+                dummy_hit_during_attack = False
+            elif attack_hits_dummy and not dummy_hit_during_attack:
+                dummy.take_hit()
+                dummy_hit_during_attack = True
 
             distance = hypot(
                 ezra.rect.centerx - dummy.rect.centerx,

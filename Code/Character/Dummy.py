@@ -14,6 +14,7 @@ from Character.SpriteUtils import (
 EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
 EZRA_IDLE_SPRITE_PATH = EZRA_SPRITE_DIR / "skill2_1.png"
 EZRA_MOVE_SPRITE_PATH = EZRA_SPRITE_DIR / "move.png"
+EZRA_DAMAGE_SPRITE_PATH = EZRA_SPRITE_DIR / "dmg.png"
 
 
 class Dummy:
@@ -22,6 +23,7 @@ class Dummy:
     UI_PORTRAIT_PATH = EZRA_SPRITE_DIR.parent / "UI" / "Ezra_CharacterPortrait.png"
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
+    HIT_STUN_DURATION = 0.3
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
 
@@ -46,7 +48,12 @@ class Dummy:
             EZRA_MOVE_SPRITE_PATH, visible_height
         )
         self._move_left_image = self._move_image.flipped()
+        self._damage_image = self._load_image(
+            EZRA_DAMAGE_SPRITE_PATH, visible_height
+        )
+        self._damage_left_image = self._damage_image.flipped()
         self._facing_left = False
+        self._stun_remaining = 0.0
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -54,6 +61,15 @@ class Dummy:
             self.image.width,
             self.image.height,
         )
+
+    def take_hit(self) -> None:
+        self._stun_remaining = self.HIT_STUN_DURATION
+        damage_image = (
+            self._damage_left_image
+            if self._facing_left
+            else self._damage_image
+        )
+        self._set_image(damage_image)
 
     @property
     def hitbox(self) -> Rect:
@@ -71,12 +87,39 @@ class Dummy:
         image = load_sprite_image(image_path)
         return scale_to_visible_height(image, visible_height)
 
+    def _set_image(self, image: SpriteImage) -> None:
+        if self.image is image:
+            return
+        bottom_center = self.rect.midbottom
+        self.image = image
+        self.rect = Rect(0, 0, image.width, image.height)
+        self.rect.midbottom = bottom_center
+
     def update(
         self,
         dt: float,
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        if self._stun_remaining > 0:
+            stun_time = min(dt, self._stun_remaining)
+            self._stun_remaining = max(
+                0.0,
+                self._stun_remaining - stun_time,
+            )
+            self.vertical_velocity = min(
+                self.vertical_velocity + self.GRAVITY * stun_time,
+                self.MAX_FALL_SPEED,
+            )
+            self.rect.y += round(self.vertical_velocity * stun_time)
+            dt -= stun_time
+            if self._stun_remaining > 0:
+                self.rect.y = min(
+                    max(self.rect.y, bounds.top),
+                    bounds.bottom - self.rect.height,
+                )
+                return
+
         horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
         vertical = int(SDLK_DOWN in keys)
         moving = horizontal != 0 or vertical != 0
@@ -103,16 +146,7 @@ class Dummy:
                 self.MAX_FALL_SPEED,
             )
 
-        if self.image is not next_image:
-            bottom_center = self.rect.midbottom
-            self.image = next_image
-            self.rect = Rect(
-                0,
-                0,
-                self.image.width,
-                self.image.height,
-            )
-            self.rect.midbottom = bottom_center
+        self._set_image(next_image)
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)
