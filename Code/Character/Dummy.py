@@ -11,9 +11,9 @@ from Character.SpriteUtils import (
 )
 
 
-DUMMY_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Dummy"
-DUMMY_IDLE_SPRITE_PATH = DUMMY_SPRITE_DIR / "idle.png"
-DUMMY_MOVE_SPRITE_PATH = DUMMY_SPRITE_DIR / "mov.png"
+EZRA_SPRITE_DIR = Path(__file__).resolve().parents[2] / "Sprite" / "Ezra_Sprite"
+EZRA_IDLE_SPRITE_PATH = EZRA_SPRITE_DIR / "skill2_1.png"
+EZRA_MOVE_SPRITE_PATH = EZRA_SPRITE_DIR / "move.png"
 
 
 class Dummy:
@@ -38,11 +38,11 @@ class Dummy:
         self.speed = speed
         self.vertical_velocity = 0.0
         self._idle_image = self._load_image(
-            DUMMY_IDLE_SPRITE_PATH, visible_height
+            EZRA_IDLE_SPRITE_PATH, visible_height
         )
         self._idle_left_image = self._idle_image.flipped()
         self._move_image = self._load_image(
-            DUMMY_MOVE_SPRITE_PATH, visible_height
+            EZRA_MOVE_SPRITE_PATH, visible_height
         )
         self._move_left_image = self._move_image.flipped()
         self._facing_left = False
