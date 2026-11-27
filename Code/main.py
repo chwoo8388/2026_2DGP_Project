@@ -1,4 +1,5 @@
 from math import exp, hypot
+from pathlib import Path
 from time import perf_counter
 
 from pico2d import (
@@ -12,6 +13,7 @@ from pico2d import (
     draw_rectangle,
     get_events,
     hide_lattice,
+    load_image,
     open_canvas,
     update_canvas,
 )
@@ -23,6 +25,9 @@ from Character.SpriteUtils import Rect, SpriteImage
 
 
 SCREEN_SIZE = (2880, 1800)
+CHARACTER_UI_WIDTH = 600
+CHARACTER_UI_MARGIN = 24
+CHARACTER_UI_DIR = Path(__file__).resolve().parents[1] / "Sprite" / "UI"
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -72,6 +77,27 @@ def main() -> None:
         background_screen = BackgroundScreen(screen_rect.size)
         ezra = Ezra(center=screen_rect.center)
         dummy = Dummy(center=screen_rect.center, visible_height=ezra.rect.height)
+        blue_ui_image = load_image(
+            str(CHARACTER_UI_DIR / "Blue_CharacterUI.png")
+        )
+        red_ui_image = load_image(
+            str(CHARACTER_UI_DIR / "Red_CharacterUI.png")
+        )
+        blue_ui_height = round(
+            CHARACTER_UI_WIDTH * blue_ui_image.h / blue_ui_image.w
+        )
+        red_ui_height = round(
+            CHARACTER_UI_WIDTH * red_ui_image.h / red_ui_image.w
+        )
+        blue_ui = SpriteImage(
+            blue_ui_image, CHARACTER_UI_WIDTH, blue_ui_height
+        )
+        red_ui = SpriteImage(
+            red_ui_image,
+            CHARACTER_UI_WIDTH,
+            red_ui_height,
+            flip_horizontal=True,
+        )
         platform_width = ezra.rect.height * PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS
         island_scale = (
             platform_width
@@ -234,6 +260,16 @@ def main() -> None:
                         screen_rect.height,
                         (255, 200, 40) if attack_hits_dummy else (255, 70, 50),
                     )
+            blue_ui.draw(
+                CHARACTER_UI_MARGIN + blue_ui.width / 2,
+                CHARACTER_UI_MARGIN + blue_ui.height / 2,
+            )
+            red_ui.draw(
+                screen_rect.width
+                - CHARACTER_UI_MARGIN
+                - red_ui.width / 2,
+                CHARACTER_UI_MARGIN + red_ui.height / 2,
+            )
             update_canvas()
     finally:
         close_canvas()
