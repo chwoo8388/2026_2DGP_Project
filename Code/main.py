@@ -28,6 +28,9 @@ SCREEN_SIZE = (2880, 1800)
 CHARACTER_UI_WIDTH = 600
 CHARACTER_UI_MARGIN = 24
 CHARACTER_UI_DIR = Path(__file__).resolve().parents[1] / "Sprite" / "UI"
+CHARACTER_MARKER_WIDTH = 48
+CHARACTER_MARKER_HEIGHT = 36
+CHARACTER_MARKER_GAP = 8
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -67,6 +70,34 @@ def _draw_camera_rect(
     bottom = screen_height - (rect.bottom * zoom + camera_offset[1])
     top = screen_height - (rect.top * zoom + camera_offset[1])
     draw_rectangle(left, bottom, right, top, *color)
+
+
+def _draw_camera_triangle(
+    rect: Rect,
+    zoom: float,
+    camera_offset: tuple[float, float],
+    screen_height: int,
+    color: tuple[int, int, int],
+) -> None:
+    center_x = rect.centerx * zoom + camera_offset[0]
+    head_y = screen_height - (rect.y * zoom + camera_offset[1])
+    tip_y = head_y + CHARACTER_MARKER_GAP * zoom
+    marker_width = CHARACTER_MARKER_WIDTH * zoom
+    marker_height = CHARACTER_MARKER_HEIGHT * zoom
+    slices = 12
+
+    for index in range(slices):
+        bottom = tip_y + marker_height * index / slices
+        top = tip_y + marker_height * (index + 1) / slices
+        half_width = marker_width * (index + 1) / (2 * slices)
+        draw_rectangle(
+            center_x - half_width,
+            bottom,
+            center_x + half_width,
+            top,
+            *color,
+            filled=True,
+        )
 
 
 def main() -> None:
@@ -260,6 +291,20 @@ def main() -> None:
                         screen_rect.height,
                         (255, 200, 40) if attack_hits_dummy else (255, 70, 50),
                     )
+            _draw_camera_triangle(
+                ezra.rect,
+                camera_zoom,
+                camera_offset,
+                screen_rect.height,
+                (40, 120, 255),
+            )
+            _draw_camera_triangle(
+                dummy.rect,
+                camera_zoom,
+                camera_offset,
+                screen_rect.height,
+                (255, 70, 70),
+            )
             blue_ui.draw(
                 CHARACTER_UI_MARGIN + blue_ui.width / 2,
                 CHARACTER_UI_MARGIN + blue_ui.height / 2,
