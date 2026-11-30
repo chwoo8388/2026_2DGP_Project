@@ -33,7 +33,7 @@ CHARACTER_MARKER_WIDTH = 48
 CHARACTER_MARKER_HEIGHT = 36
 CHARACTER_MARKER_GAP = 8
 CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
-BEAM_FALL_DISTANCE = 1300
+CHARACTER_HIDE_DISTANCE = 1300
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -314,7 +314,11 @@ def main() -> None:
                     character.on_landed()
                 if (
                     character.rect.centery
-                    >= island.platform_y + BEAM_FALL_DISTANCE
+                    >= island.platform_y + CHARACTER_HIDE_DISTANCE
+                    or character.rect.centerx
+                    <= island.platform_rect.left - CHARACTER_HIDE_DISTANCE
+                    or character.rect.centerx
+                    >= island.platform_rect.right + CHARACTER_HIDE_DISTANCE
                 ):
                     hidden_characters.add(character)
 
