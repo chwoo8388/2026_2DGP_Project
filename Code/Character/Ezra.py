@@ -50,9 +50,9 @@ class Ezra:
     SWING_EFFECT_FORWARD_OFFSET_RATIO = 0.09
     HAMMER_WIDTH_RATIO = 60 / 479
     KNOCKBACK_BASE_SPEED = 180.0
-    KNOCKBACK_SPEED_PER_DAMAGE = 18.0
+    KNOCKBACK_SPEED_PER_DAMAGE = 9.0
     KNOCKBACK_UP_BASE_SPEED = 140.0
-    KNOCKBACK_UP_PER_DAMAGE = 8.0
+    KNOCKBACK_UP_PER_DAMAGE = 4.0
     HIT_STUN_DURATION = 0.55
     HIT_FLASH_INTERVAL = 0.08
 
@@ -157,6 +157,7 @@ class Ezra:
         self._stun_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
+        self._is_knocked_back = False
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -209,6 +210,7 @@ class Ezra:
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
         self._stun_remaining = self.HIT_STUN_DURATION
+        self._is_knocked_back = True
         self._hit_flash_elapsed = 0.0
         self._is_dashing = False
         self._is_skilling = False
@@ -228,6 +230,13 @@ class Ezra:
             else self._damage_image
         )
         self._set_image_preserving_feet(damage_image)
+
+    @property
+    def is_knocked_back(self) -> bool:
+        return self._is_knocked_back
+
+    def on_landed(self) -> None:
+        self._is_knocked_back = False
 
     @property
     def is_invulnerable(self) -> bool:

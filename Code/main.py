@@ -306,6 +306,7 @@ def main() -> None:
                     character.vertical_velocity,
                 ):
                     character.vertical_velocity = 0.0
+                    character.on_landed()
 
             attack_hitbox = ezra.attack_hitbox
             attack_hits_dummy = (

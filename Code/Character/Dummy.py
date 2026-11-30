@@ -29,9 +29,9 @@ class Dummy:
     HIT_FLASH_INTERVAL = 0.08
     MAX_HEALTH = 100
     KNOCKBACK_BASE_SPEED = 180.0
-    KNOCKBACK_SPEED_PER_DAMAGE = 18.0
+    KNOCKBACK_SPEED_PER_DAMAGE = 9.0
     KNOCKBACK_UP_BASE_SPEED = 140.0
-    KNOCKBACK_UP_PER_DAMAGE = 8.0
+    KNOCKBACK_UP_PER_DAMAGE = 4.0
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
 
@@ -66,6 +66,7 @@ class Dummy:
         self._damage_display_remaining = 0.0
         self._hit_stop_remaining = 0.0
         self._knockback_velocity_x = 0.0
+        self._is_knocked_back = False
         self.health = self.MAX_HEALTH
         self.damage_taken = 0
         self.image = self._idle_image
@@ -95,6 +96,7 @@ class Dummy:
         self._set_image(damage_image)
         if apply_knockback:
             self._stun_remaining = self.HIT_STUN_DURATION
+            self._is_knocked_back = True
             self._hit_flash_elapsed = 0.0
             direction = 1.0 if knockback_direction >= 0 else -1.0
             self._knockback_velocity_x = direction * (
@@ -120,6 +122,14 @@ class Dummy:
         if not self.is_invulnerable:
             return True
         return int(self._hit_flash_elapsed / self.HIT_FLASH_INTERVAL) % 2 == 0
+
+    @property
+    def is_knocked_back(self) -> bool:
+        return self._is_knocked_back
+
+    def on_landed(self) -> None:
+        self._is_knocked_back = False
+        self._damage_display_remaining = 0.0
 
     @property
     def hitbox(self) -> Rect:
@@ -151,6 +161,14 @@ class Dummy:
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        if self._is_knocked_back:
+            damage_image = (
+                self._damage_left_image
+                if self._facing_left
+                else self._damage_image
+            )
+            self._set_image(damage_image)
+
         if self._hit_stop_remaining > 0:
             hit_stop_time = min(dt, self._hit_stop_remaining)
             self._hit_stop_remaining = max(
