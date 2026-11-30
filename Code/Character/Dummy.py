@@ -11,6 +11,8 @@ class Dummy(Ezra):
     ATTACK_RANGE_RATIO = 1.15
     GUARD_RANGE_RATIO = 2.2
     DASH_START_RANGE_RATIO = 2.6
+    AI_REACTION_SPEED = 2 / 3
+    AI_GUARD_REACTION_THRESHOLD = Ezra.SKILL_FRAME_DURATIONS[0]
 
     def __init__(
         self,
@@ -20,6 +22,7 @@ class Dummy(Ezra):
     ) -> None:
         super().__init__(center, speed, visible_height)
         self._ai_skill_key_held = False
+        self._ai_guard_reaction_progress = 0.0
         self._facing_left = True
         self._last_direction = (-1.0, 0.0)
         self._set_image_preserving_feet(self._idle_left_image)
@@ -27,6 +30,7 @@ class Dummy(Ezra):
     def respawn(self, center_x: float, bottom_y: float) -> None:
         super().respawn(center_x, bottom_y)
         self._ai_skill_key_held = False
+        self._ai_guard_reaction_progress = 0.0
         self._skill_key_was_pressed = False
         self._dash_key_was_pressed = False
         self._facing_left = True
@@ -43,6 +47,15 @@ class Dummy(Ezra):
                 0.0,
             )
 
+        guard_threat = (
+            target.is_attacking
+            and distance <= self.rect.width * self.GUARD_RANGE_RATIO
+        )
+        if guard_threat:
+            self._ai_guard_reaction_progress += dt * self.AI_REACTION_SPEED
+        else:
+            self._ai_guard_reaction_progress = 0.0
+
         keys: set[int] = set()
         if self._ai_skill_key_held:
             self._ai_skill_key_held = False
@@ -58,11 +71,12 @@ class Dummy(Ezra):
                 self._ai_skill_key_held = True
         elif self.is_invulnerable or self.is_dashing:
             pass
-        elif (
-            target.is_attacking
-            and distance <= self.rect.width * self.GUARD_RANGE_RATIO
-        ):
-            keys.add(SDLK_DOWN)
+        elif guard_threat:
+            if (
+                self._ai_guard_reaction_progress
+                >= self.AI_GUARD_REACTION_THRESHOLD
+            ):
+                keys.add(SDLK_DOWN)
         elif distance <= self.rect.width * self.ATTACK_RANGE_RATIO:
             if self._skill_cooldown_remaining == 0.0:
                 keys.add(SDLK_j)
