@@ -54,6 +54,7 @@ class Ezra:
     KNOCKBACK_UP_BASE_SPEED = 140.0
     KNOCKBACK_UP_PER_DAMAGE = 4.0
     HIT_STUN_DURATION = 0.55
+    DAMAGE_DISPLAY_DURATION = 0.55
     HIT_FLASH_INTERVAL = 0.08
 
     def __init__(
@@ -156,6 +157,7 @@ class Ezra:
         self.damage_taken = 0
         self._is_guarding = False
         self._stun_remaining = 0.0
+        self._damage_display_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
         self._is_knocked_back = False
@@ -225,6 +227,7 @@ class Ezra:
         self.damage_taken += damage
         if guarded:
             self._stun_remaining = 0.0
+            self._damage_display_remaining = 0.0
             self._is_knocked_back = False
             self._hit_flash_elapsed = 0.0
             self._knockback_velocity_x = 0.0
@@ -239,6 +242,7 @@ class Ezra:
         self._is_dashing = False
         self._is_skilling = False
         self._skill_stage = 0
+        self._damage_display_remaining = self.DAMAGE_DISPLAY_DURATION
         damage_image = (
             self._damage_left_image
             if self._facing_left
@@ -279,6 +283,7 @@ class Ezra:
         self.vertical_velocity = 0.0
         self._is_guarding = False
         self._stun_remaining = 0.0
+        self._damage_display_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
         self._is_knocked_back = False
@@ -630,6 +635,10 @@ class Ezra:
     ) -> None:
         self._is_guarding = False
         self._update_knockback(dt)
+        self._damage_display_remaining = max(
+            0.0,
+            self._damage_display_remaining - dt,
+        )
         skill_pressed = SDLK_j in keys
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
         if self._stun_remaining > 0:
@@ -749,6 +758,12 @@ class Ezra:
         if guarding:
             next_image = (
                 self._guard_left_image if self._facing_left else self._guard_image
+            )
+        elif self._damage_display_remaining > 0.0:
+            next_image = (
+                self._damage_left_image
+                if self._facing_left
+                else self._damage_image
             )
         elif horizontal != 0:
             distance = hypot(horizontal, vertical)
