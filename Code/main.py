@@ -32,6 +32,8 @@ CHARACTER_UI_DIR = Path(__file__).resolve().parents[1] / "Sprite" / "UI"
 CHARACTER_MARKER_WIDTH = 48
 CHARACTER_MARKER_HEIGHT = 36
 CHARACTER_MARKER_GAP = 8
+CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
+BEAM_FALL_DISTANCE = 1300
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -264,6 +266,7 @@ def main() -> None:
             island.platform_y,
         )
         characters = (ezra, dummy)
+        hidden_characters: set[Ezra | Dummy] = set()
 
         camera_zoom = 1.0
         camera_center = (
@@ -299,6 +302,8 @@ def main() -> None:
                 character: character.rect.bottom for character in characters
             }
             for character in characters:
+                if character in hidden_characters:
+                    continue
                 character.update(dt, pressed_keys, screen_rect)
                 if island.land_player(
                     character.rect,
@@ -307,10 +312,18 @@ def main() -> None:
                 ):
                     character.vertical_velocity = 0.0
                     character.on_landed()
+                if (
+                    character.rect.centery
+                    >= island.platform_y + BEAM_FALL_DISTANCE
+                ):
+                    hidden_characters.add(character)
 
-            attack_hitbox = ezra.attack_hitbox
+            attack_hitbox = (
+                None if ezra in hidden_characters else ezra.attack_hitbox
+            )
             attack_hits_dummy = (
                 attack_hitbox is not None
+                and dummy not in hidden_characters
                 and attack_hitbox.intersects(dummy.hitbox)
             )
             if attack_hitbox is None:
@@ -374,7 +387,10 @@ def main() -> None:
                 screen_rect.height,
             )
             for character in characters:
-                if not character.hit_flash_visible:
+                if (
+                    character in hidden_characters
+                    or not character.hit_flash_visible
+                ):
                     continue
                 render_image = character.image
                 render_rect = character.rect
@@ -408,6 +424,8 @@ def main() -> None:
                         )
             if show_hitboxes:
                 for character in characters:
+                    if character in hidden_characters:
+                        continue
                     _draw_camera_rect(
                         character.hitbox,
                         camera_zoom,
@@ -423,20 +441,19 @@ def main() -> None:
                         screen_rect.height,
                         (255, 200, 40) if attack_hits_dummy else (255, 70, 50),
                     )
-            _draw_camera_triangle(
-                ezra.rect,
-                camera_zoom,
-                camera_offset,
-                screen_rect.height,
-                (40, 120, 255),
-            )
-            _draw_camera_triangle(
-                dummy.rect,
-                camera_zoom,
-                camera_offset,
-                screen_rect.height,
-                (255, 70, 70),
-            )
+            for character, color in zip(
+                characters,
+                CHARACTER_MARKER_COLORS,
+            ):
+                if character in hidden_characters:
+                    continue
+                _draw_camera_triangle(
+                    character.rect,
+                    camera_zoom,
+                    camera_offset,
+                    screen_rect.height,
+                    color,
+                )
             blue_ui.draw(*blue_ui_center)
             blue_portrait.draw(*blue_ui_center)
             _draw_damage_digits(
