@@ -131,6 +131,21 @@ class Dummy:
         self._is_knocked_back = False
         self._damage_display_remaining = 0.0
 
+    def respawn(self, center_x: float, bottom_y: float) -> None:
+        self.vertical_velocity = 0.0
+        self._stun_remaining = 0.0
+        self._hit_flash_elapsed = 0.0
+        self._damage_display_remaining = 0.0
+        self._hit_stop_remaining = 0.0
+        self._knockback_velocity_x = 0.0
+        self._is_knocked_back = False
+        idle_image = (
+            self._idle_left_image if self._facing_left else self._idle_image
+        )
+        self._set_image(idle_image)
+        self.rect.centerx = center_x
+        self.rect.bottom = bottom_y
+
     @property
     def hitbox(self) -> Rect:
         width = max(1, round(self.rect.width * self.HITBOX_WIDTH_RATIO))

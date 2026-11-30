@@ -238,6 +238,34 @@ class Ezra:
     def on_landed(self) -> None:
         self._is_knocked_back = False
 
+    def respawn(self, center_x: float, bottom_y: float) -> None:
+        self.vertical_velocity = 0.0
+        self._stun_remaining = 0.0
+        self._hit_flash_elapsed = 0.0
+        self._knockback_velocity_x = 0.0
+        self._is_knocked_back = False
+        self._is_dashing = False
+        self._dash_elapsed = 0.0
+        self._dash_frame_index = 0
+        self._dash_key_was_pressed = True
+        self._is_skilling = False
+        self._skill_stage = 0
+        self._skill_combo_available = False
+        self._skill_combo_requested = False
+        self._skill_chain_elapsed = 0.0
+        self._skill_finisher_available = False
+        self._skill_finisher_requested = False
+        self._skill_finisher_elapsed = 0.0
+        self._skill_elapsed = 0.0
+        self._skill_frame_index = 0
+        self._skill_key_was_pressed = True
+        idle_image = (
+            self._idle_left_image if self._facing_left else self._idle_image
+        )
+        self._set_image_preserving_feet(idle_image)
+        self.rect.centerx = center_x
+        self.rect.bottom = bottom_y
+
     @property
     def is_invulnerable(self) -> bool:
         return self._stun_remaining > 0.0

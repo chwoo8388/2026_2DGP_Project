@@ -34,6 +34,8 @@ CHARACTER_MARKER_HEIGHT = 36
 CHARACTER_MARKER_GAP = 8
 CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
 CHARACTER_HIDE_DISTANCE = 1300
+RESPAWN_DELAY = 0.5
+RESPAWN_HEIGHT = 300
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -266,7 +268,10 @@ def main() -> None:
             island.platform_y,
         )
         characters = (ezra, dummy)
-        hidden_characters: set[Ezra | Dummy] = set()
+        respawn_x_positions = {
+            character: character.rect.centerx for character in characters
+        }
+        respawn_timers: dict[Ezra | Dummy, float] = {}
 
         camera_zoom = 1.0
         camera_center = (
@@ -298,11 +303,22 @@ def main() -> None:
             if not running:
                 break
 
+            for character in tuple(respawn_timers):
+                remaining = respawn_timers[character] - dt
+                if remaining <= 0.0:
+                    del respawn_timers[character]
+                    character.respawn(
+                        respawn_x_positions[character],
+                        island.platform_y - RESPAWN_HEIGHT,
+                    )
+                else:
+                    respawn_timers[character] = remaining
+
             previous_bottoms = {
                 character: character.rect.bottom for character in characters
             }
             for character in characters:
-                if character in hidden_characters:
+                if character in respawn_timers:
                     continue
                 character.update(dt, pressed_keys, screen_rect)
                 if island.land_player(
@@ -320,14 +336,14 @@ def main() -> None:
                     or character.rect.centerx
                     >= island.platform_rect.right + CHARACTER_HIDE_DISTANCE
                 ):
-                    hidden_characters.add(character)
+                    respawn_timers[character] = RESPAWN_DELAY
 
             attack_hitbox = (
-                None if ezra in hidden_characters else ezra.attack_hitbox
+                None if ezra in respawn_timers else ezra.attack_hitbox
             )
             attack_hits_dummy = (
                 attack_hitbox is not None
-                and dummy not in hidden_characters
+                and dummy not in respawn_timers
                 and attack_hitbox.intersects(dummy.hitbox)
             )
             if attack_hitbox is None:
@@ -392,7 +408,7 @@ def main() -> None:
             )
             for character in characters:
                 if (
-                    character in hidden_characters
+                    character in respawn_timers
                     or not character.hit_flash_visible
                 ):
                     continue
@@ -428,7 +444,7 @@ def main() -> None:
                         )
             if show_hitboxes:
                 for character in characters:
-                    if character in hidden_characters:
+                    if character in respawn_timers:
                         continue
                     _draw_camera_rect(
                         character.hitbox,
@@ -449,7 +465,7 @@ def main() -> None:
                 characters,
                 CHARACTER_MARKER_COLORS,
             ):
-                if character in hidden_characters:
+                if character in respawn_timers:
                     continue
                 _draw_camera_triangle(
                     character.rect,
