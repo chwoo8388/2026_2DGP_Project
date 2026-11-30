@@ -1,4 +1,4 @@
-from math import exp, hypot
+from math import ceil, exp, hypot
 from pathlib import Path
 from time import perf_counter
 
@@ -39,6 +39,8 @@ CHARACTER_MARKER_GAP = 8
 CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
 CHARACTER_HIDE_DISTANCE = 1300
 LIVES_PER_CHARACTER = 3
+START_COUNTDOWN_DURATION = 3.0
+START_COUNTDOWN_HEIGHT = 320
 LIFE_ICON_HEIGHT = 32
 LIFE_ICON_GAP = 6
 LIFE_ICON_HORIZONTAL_OFFSET_RATIO = 0.14
@@ -166,6 +168,20 @@ def _draw_life_icons(
     for _ in range(count):
         face.draw(current_x + face.width / 2, center_y)
         current_x += face.width + LIFE_ICON_GAP
+
+
+def _draw_start_countdown(
+    digits: tuple[SpriteImage, ...],
+    remaining: float,
+    screen_rect: Rect,
+) -> None:
+    if remaining <= 0.0:
+        return
+
+    digit = digits[ceil(remaining)]
+    height = START_COUNTDOWN_HEIGHT
+    width = round(digit.width * height / digit.height)
+    digit.draw(screen_rect.centerx, screen_rect.centery, width, height)
 
 
 def _draw_camera_sprite(
@@ -344,18 +360,20 @@ def main() -> None:
         show_hitboxes = True
         dummy_hit_during_attack = False
         running = True
+        countdown_remaining = START_COUNTDOWN_DURATION
         previous_time = perf_counter()
         while running:
             current_time = perf_counter()
             dt = current_time - previous_time
             previous_time = current_time
+            countdown_active = countdown_remaining > 0.0
             for event in get_events():
                 if event.type == SDL_QUIT:
                     running = False
                 elif event.type == SDL_KEYDOWN:
                     if event.key == SDLK_ESCAPE:
                         running = False
-                    elif event.key is not None:
+                    elif event.key is not None and not countdown_active:
                         if event.key == SDLK_F1 and event.key not in pressed_keys:
                             show_hitboxes = not show_hitboxes
                         pressed_keys.add(event.key)
@@ -365,53 +383,57 @@ def main() -> None:
             if not running:
                 break
 
-            for character in tuple(respawn_timers):
-                remaining = respawn_timers[character] - dt
-                if remaining <= 0.0:
-                    del respawn_timers[character]
-                    character.respawn(
-                        respawn_x_positions[character],
-                        island.platform_y - RESPAWN_HEIGHT,
-                    )
-                else:
-                    respawn_timers[character] = remaining
-
-            previous_bottoms = {
-                character: character.rect.bottom for character in characters
-            }
-            for character in characters:
-                if (
-                    character in respawn_timers
-                    or character in eliminated_characters
-                ):
-                    continue
-                character.update(dt, pressed_keys, screen_rect)
-                if island.land_player(
-                    character.rect,
-                    previous_bottoms[character],
-                    character.vertical_velocity,
-                ):
-                    character.vertical_velocity = 0.0
-                    character.on_landed()
-                if (
-                    character.rect.centery
-                    >= island.platform_y + CHARACTER_HIDE_DISTANCE
-                    or character.rect.centerx
-                    <= island.platform_rect.left - CHARACTER_HIDE_DISTANCE
-                    or character.rect.centerx
-                    >= island.platform_rect.right + CHARACTER_HIDE_DISTANCE
-                ):
-                    lives_remaining[character] -= 1
-                    if lives_remaining[character] > 0:
-                        respawn_timers[character] = RESPAWN_DELAY
+            if countdown_active:
+                pressed_keys.clear()
+                countdown_remaining = max(0.0, countdown_remaining - dt)
+            else:
+                for character in tuple(respawn_timers):
+                    remaining = respawn_timers[character] - dt
+                    if remaining <= 0.0:
+                        del respawn_timers[character]
+                        character.respawn(
+                            respawn_x_positions[character],
+                            island.platform_y - RESPAWN_HEIGHT,
+                        )
                     else:
-                        eliminated_characters.add(character)
+                        respawn_timers[character] = remaining
+
+                previous_bottoms = {
+                    character: character.rect.bottom for character in characters
+                }
+                for character in characters:
+                    if (
+                        character in respawn_timers
+                        or character in eliminated_characters
+                    ):
+                        continue
+                    character.update(dt, pressed_keys, screen_rect)
+                    if island.land_player(
+                        character.rect,
+                        previous_bottoms[character],
+                        character.vertical_velocity,
+                    ):
+                        character.vertical_velocity = 0.0
+                        character.on_landed()
+                    if (
+                        character.rect.centery
+                        >= island.platform_y + CHARACTER_HIDE_DISTANCE
+                        or character.rect.centerx
+                        <= island.platform_rect.left - CHARACTER_HIDE_DISTANCE
+                        or character.rect.centerx
+                        >= island.platform_rect.right + CHARACTER_HIDE_DISTANCE
+                    ):
+                        lives_remaining[character] -= 1
+                        if lives_remaining[character] > 0:
+                            respawn_timers[character] = RESPAWN_DELAY
+                        else:
+                            eliminated_characters.add(character)
 
             inactive_characters = set(respawn_timers) | eliminated_characters
 
             attack_hitbox = (
                 None
-                if ezra in inactive_characters
+                if countdown_active or ezra in inactive_characters
                 else ezra.attack_hitbox
             )
             attack_hits_dummy = (
@@ -598,6 +620,11 @@ def main() -> None:
                 red_ui_center,
                 red_ui,
                 on_left=True,
+            )
+            _draw_start_countdown(
+                damage_digits,
+                countdown_remaining,
+                screen_rect,
             )
             update_canvas()
     finally:
