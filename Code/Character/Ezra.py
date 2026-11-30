@@ -515,10 +515,7 @@ class Ezra:
             self.vertical_velocity + self.GRAVITY * dt,
             self.MAX_FALL_SPEED,
         )
-        self.rect.y = min(
-            self.rect.y + round(self.vertical_velocity * dt),
-            bounds.bottom - self.rect.height,
-        )
+        self.rect.y += round(self.vertical_velocity * dt)
 
     def _start_dash(self, direction: tuple[float, float]) -> None:
         self._dash_start_center = self.rect.center
@@ -549,10 +546,7 @@ class Ezra:
                 + self._dash_direction[1] * distance * progress
             ),
         )
-        self.rect.y = min(
-            max(self.rect.y, bounds.top),
-            bounds.bottom - self.rect.height,
-        )
+        self.rect.y = max(self.rect.y, bounds.top)
 
     def _update_knockback(self, dt: float) -> None:
         if abs(self._knockback_velocity_x) < 1.0:
@@ -716,7 +710,4 @@ class Ezra:
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)
-        self.rect.y = min(
-            max(self.rect.y, bounds.top),
-            bounds.bottom - self.rect.height,
-        )
+        self.rect.y = max(self.rect.y, bounds.top)

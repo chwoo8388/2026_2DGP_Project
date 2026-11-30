@@ -265,7 +265,4 @@ class Dummy:
 
         self.rect.x += round(horizontal * self.speed * dt)
         self.rect.y += round(self.vertical_velocity * dt)
-        self.rect.y = min(
-            max(self.rect.y, bounds.top),
-            bounds.bottom - self.rect.height,
-        )
+        self.rect.y = max(self.rect.y, bounds.top)
