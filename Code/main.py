@@ -37,6 +37,8 @@ CHARACTER_HIDE_DISTANCE = 1300
 RESPAWN_DELAY = 0.5
 RESPAWN_HEIGHT = 100
 RESPAWN_SPREAD = 200
+INITIAL_CHARACTER_GAP = 200
+PLAYER_START_X_OFFSET = -200
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -265,9 +267,14 @@ def main() -> None:
 
         ezra.rect.bottom = island.platform_y
         dummy.rect.midbottom = (
-            round(ezra.rect.right + dummy.rect.width / 2 + 24),
+            round(
+                ezra.rect.right
+                + dummy.rect.width / 2
+                + INITIAL_CHARACTER_GAP
+            ),
             island.platform_y,
         )
+        ezra.rect.x += PLAYER_START_X_OFFSET
         characters = (ezra, dummy)
         respawn_x_positions = {
             ezra: ezra.rect.centerx - RESPAWN_SPREAD / 2,
