@@ -60,7 +60,7 @@ class Dummy:
             EZRA_DAMAGE_SPRITE_PATH, visible_height
         )
         self._damage_left_image = self._damage_image.flipped()
-        self._facing_left = False
+        self._facing_left = True
         self._stun_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._damage_display_remaining = 0.0
@@ -69,7 +69,7 @@ class Dummy:
         self._is_knocked_back = False
         self.health = self.MAX_HEALTH
         self.damage_taken = 0
-        self.image = self._idle_image
+        self.image = self._idle_left_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
             round(center[1] - self.image.height / 2),
@@ -139,10 +139,8 @@ class Dummy:
         self._hit_stop_remaining = 0.0
         self._knockback_velocity_x = 0.0
         self._is_knocked_back = False
-        idle_image = (
-            self._idle_left_image if self._facing_left else self._idle_image
-        )
-        self._set_image(idle_image)
+        self._facing_left = True
+        self._set_image(self._idle_left_image)
         self.rect.centerx = center_x
         self.rect.bottom = bottom_y
 
