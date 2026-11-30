@@ -22,7 +22,11 @@ from pico2d import (
 from Background import BackgroundScreen, CentralIslandPlatform
 from Character.Dummy import Dummy
 from Character.Ezra import Ezra
-from Character.SpriteUtils import Rect, SpriteImage
+from Character.SpriteUtils import (
+    Rect,
+    SpriteImage,
+    scale_region_to_visible_height,
+)
 
 
 SCREEN_SIZE = (2880, 1800)
@@ -34,8 +38,16 @@ CHARACTER_MARKER_HEIGHT = 36
 CHARACTER_MARKER_GAP = 8
 CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
 CHARACTER_HIDE_DISTANCE = 1300
+LIVES_PER_CHARACTER = 3
+LIFE_ICON_HEIGHT = 32
+LIFE_ICON_GAP = 6
+LIFE_ICON_HORIZONTAL_OFFSET_RATIO = 0.14
+LIFE_ICON_VERTICAL_OFFSET_RATIO = 0.07
+LIFE_FACE_SOURCE_LEFT = 100
+LIFE_FACE_SOURCE_WIDTH = 400
+LIFE_FACE_SOURCE_HEIGHT = 300
 RESPAWN_DELAY = 0.5
-RESPAWN_HEIGHT = 600
+RESPAWN_HEIGHT = 100
 RESPAWN_SPREAD = 200
 INITIAL_CHARACTER_GAP = 200
 PLAYER_START_X_OFFSET = -200
@@ -130,6 +142,30 @@ def _draw_damage_digits(
             center_y,
         )
         current_x += image.width + DAMAGE_DIGIT_GAP
+
+
+def _draw_life_icons(
+    face: SpriteImage,
+    count: int,
+    ui_center: tuple[float, float],
+    ui: SpriteImage,
+    on_left: bool = False,
+) -> None:
+    total_width = face.width * count + LIFE_ICON_GAP * max(0, count - 1)
+    side = -1 if on_left else 1
+    center_x = (
+        ui_center[0]
+        + side * ui.width * LIFE_ICON_HORIZONTAL_OFFSET_RATIO
+    )
+    center_y = (
+        ui_center[1]
+        - ui.height / 2
+        + ui.height * LIFE_ICON_VERTICAL_OFFSET_RATIO
+    )
+    current_x = center_x - total_width / 2
+    for _ in range(count):
+        face.draw(current_x + face.width / 2, center_y)
+        current_x += face.width + LIFE_ICON_GAP
 
 
 def _draw_camera_sprite(
@@ -241,6 +277,19 @@ def main() -> None:
             ),
             flip_horizontal=True,
         )
+        face_source_height = LIFE_FACE_SOURCE_HEIGHT
+        life_face = scale_region_to_visible_height(
+            blue_portrait_image,
+            ezra.UI_PORTRAIT_PATH,
+            (
+                LIFE_FACE_SOURCE_LEFT,
+                blue_portrait_image.h - face_source_height,
+                LIFE_FACE_SOURCE_WIDTH,
+                face_source_height,
+            ),
+            LIFE_ICON_HEIGHT,
+        )
+        red_life_face = life_face.flipped()
         damage_digits = _load_damage_digits()
         blue_ui_center = (
             CHARACTER_UI_MARGIN + blue_ui.width / 2,
@@ -276,11 +325,15 @@ def main() -> None:
         )
         ezra.rect.x += PLAYER_START_X_OFFSET
         characters = (ezra, dummy)
+        lives_remaining = {
+            character: LIVES_PER_CHARACTER for character in characters
+        }
         respawn_x_positions = {
             ezra: ezra.rect.centerx - RESPAWN_SPREAD / 2,
             dummy: dummy.rect.centerx + RESPAWN_SPREAD / 2,
         }
         respawn_timers: dict[Ezra | Dummy, float] = {}
+        eliminated_characters: set[Ezra | Dummy] = set()
 
         camera_zoom = 1.0
         camera_center = (
@@ -327,7 +380,10 @@ def main() -> None:
                 character: character.rect.bottom for character in characters
             }
             for character in characters:
-                if character in respawn_timers:
+                if (
+                    character in respawn_timers
+                    or character in eliminated_characters
+                ):
                     continue
                 character.update(dt, pressed_keys, screen_rect)
                 if island.land_player(
@@ -345,14 +401,22 @@ def main() -> None:
                     or character.rect.centerx
                     >= island.platform_rect.right + CHARACTER_HIDE_DISTANCE
                 ):
-                    respawn_timers[character] = RESPAWN_DELAY
+                    lives_remaining[character] -= 1
+                    if lives_remaining[character] > 0:
+                        respawn_timers[character] = RESPAWN_DELAY
+                    else:
+                        eliminated_characters.add(character)
+
+            inactive_characters = set(respawn_timers) | eliminated_characters
 
             attack_hitbox = (
-                None if ezra in respawn_timers else ezra.attack_hitbox
+                None
+                if ezra in inactive_characters
+                else ezra.attack_hitbox
             )
             attack_hits_dummy = (
                 attack_hitbox is not None
-                and dummy not in respawn_timers
+                and dummy not in inactive_characters
                 and attack_hitbox.intersects(dummy.hitbox)
             )
             if attack_hitbox is None:
@@ -370,24 +434,46 @@ def main() -> None:
                 )
                 dummy_hit_during_attack = True
 
-            distance = hypot(
-                ezra.rect.centerx - dummy.rect.centerx,
-                ezra.rect.centery - dummy.rect.centery,
+            camera_characters = tuple(
+                character
+                for character in characters
+                if character not in eliminated_characters
             )
-            target_zoom = max(
-                CAMERA_MIN_ZOOM,
-                min(
-                    CAMERA_MAX_ZOOM,
-                    CAMERA_REFERENCE_DISTANCE / max(distance, 1),
-                ),
-            )
+            if len(camera_characters) == 2:
+                distance = hypot(
+                    camera_characters[0].rect.centerx
+                    - camera_characters[1].rect.centerx,
+                    camera_characters[0].rect.centery
+                    - camera_characters[1].rect.centery,
+                )
+                target_zoom = max(
+                    CAMERA_MIN_ZOOM,
+                    min(
+                        CAMERA_MAX_ZOOM,
+                        CAMERA_REFERENCE_DISTANCE / max(distance, 1),
+                    ),
+                )
+                target_camera_center = (
+                    (
+                        camera_characters[0].rect.centerx
+                        + camera_characters[1].rect.centerx
+                    )
+                    / 2,
+                    (
+                        camera_characters[0].rect.centery
+                        + camera_characters[1].rect.centery
+                    )
+                    / 2,
+                )
+            elif camera_characters:
+                target_zoom = CAMERA_MIN_ZOOM
+                target_camera_center = camera_characters[0].rect.center
+            else:
+                target_zoom = CAMERA_MIN_ZOOM
+                target_camera_center = camera_center
             camera_smoothing = 1.0 - exp(-5 * dt)
             camera_zoom += (target_zoom - camera_zoom) * camera_smoothing
 
-            target_camera_center = (
-                (ezra.rect.centerx + dummy.rect.centerx) / 2,
-                (ezra.rect.centery + dummy.rect.centery) / 2,
-            )
             camera_center = (
                 camera_center[0]
                 + (target_camera_center[0] - camera_center[0])
@@ -417,7 +503,7 @@ def main() -> None:
             )
             for character in characters:
                 if (
-                    character in respawn_timers
+                    character in inactive_characters
                     or not character.hit_flash_visible
                 ):
                     continue
@@ -453,7 +539,7 @@ def main() -> None:
                         )
             if show_hitboxes:
                 for character in characters:
-                    if character in respawn_timers:
+                    if character in inactive_characters:
                         continue
                     _draw_camera_rect(
                         character.hitbox,
@@ -474,7 +560,7 @@ def main() -> None:
                 characters,
                 CHARACTER_MARKER_COLORS,
             ):
-                if character in respawn_timers:
+                if character in inactive_characters:
                     continue
                 _draw_camera_triangle(
                     character.rect,
@@ -491,11 +577,24 @@ def main() -> None:
                 blue_ui_center,
                 blue_ui,
             )
+            _draw_life_icons(
+                life_face,
+                lives_remaining[ezra],
+                blue_ui_center,
+                blue_ui,
+            )
             red_ui.draw(*red_ui_center)
             red_portrait.draw(*red_ui_center)
             _draw_damage_digits(
                 damage_digits,
                 dummy.damage_taken,
+                red_ui_center,
+                red_ui,
+                on_left=True,
+            )
+            _draw_life_icons(
+                red_life_face,
+                lives_remaining[dummy],
                 red_ui_center,
                 red_ui,
                 on_left=True,
