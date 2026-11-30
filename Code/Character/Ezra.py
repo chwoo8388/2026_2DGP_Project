@@ -554,12 +554,21 @@ class Ezra:
             bounds.bottom - self.rect.height,
         )
 
+    def _update_knockback(self, dt: float) -> None:
+        if abs(self._knockback_velocity_x) < 1.0:
+            self._knockback_velocity_x = 0.0
+            return
+
+        self.rect.x += round(self._knockback_velocity_x * dt)
+        self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * dt)
+
     def update(
         self,
         dt: float,
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        self._update_knockback(dt)
         skill_pressed = SDLK_j in keys
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
         if self._stun_remaining > 0:
@@ -573,9 +582,7 @@ class Ezra:
                 self.vertical_velocity + self.GRAVITY * stun_time,
                 self.MAX_FALL_SPEED,
             )
-            self.rect.x += round(self._knockback_velocity_x * stun_time)
             self.rect.y += round(self.vertical_velocity * stun_time)
-            self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * stun_time)
             self._skill_key_was_pressed = skill_pressed
             self._dash_key_was_pressed = SDLK_l in keys
             return

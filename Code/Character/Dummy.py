@@ -155,6 +155,14 @@ class Dummy:
         self.rect = Rect(0, 0, image.width, image.height)
         self.rect.midbottom = bottom_center
 
+    def _update_knockback(self, dt: float) -> None:
+        if abs(self._knockback_velocity_x) < 1.0:
+            self._knockback_velocity_x = 0.0
+            return
+
+        self.rect.x += round(self._knockback_velocity_x * dt)
+        self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * dt)
+
     def update(
         self,
         dt: float,
@@ -183,6 +191,7 @@ class Dummy:
             if dt <= 0:
                 return
 
+        self._update_knockback(dt)
         if self._stun_remaining > 0:
             stun_time = min(dt, self._stun_remaining)
             self._hit_flash_elapsed += stun_time
@@ -198,9 +207,7 @@ class Dummy:
                 self.vertical_velocity + self.GRAVITY * stun_time,
                 self.MAX_FALL_SPEED,
             )
-            self.rect.x += round(self._knockback_velocity_x * stun_time)
             self.rect.y += round(self.vertical_velocity * stun_time)
-            self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * stun_time)
             dt -= stun_time
             if self._stun_remaining > 0:
                 return
