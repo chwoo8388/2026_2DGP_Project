@@ -2,6 +2,7 @@ from math import exp, hypot
 from pathlib import Path
 from time import perf_counter
 
+from PIL import Image as PillowImage
 from pico2d import (
     SDL_KEYDOWN,
     SDL_KEYUP,
@@ -39,6 +40,84 @@ ISLAND_IMAGE_WIDTH = 1475
 CAMERA_REFERENCE_DISTANCE = 400
 CAMERA_MIN_ZOOM = 1
 CAMERA_MAX_ZOOM = 2.5
+DAMAGE_DIGIT_COLUMNS = 5
+DAMAGE_DIGIT_ROWS = 2
+DAMAGE_DIGIT_HEIGHT = 82
+DAMAGE_DIGIT_GAP = -8
+
+
+def _load_damage_digits() -> tuple[SpriteImage, ...]:
+    digit_path = CHARACTER_UI_DIR / "숫자 UI.png"
+    if not digit_path.is_file():
+        raise FileNotFoundError(f"Damage digit sprite not found: {digit_path}")
+
+    sheet = load_image(str(digit_path))
+    with PillowImage.open(digit_path) as source:
+        sheet_width = source.width
+        sheet_height = source.height
+        alpha = source.convert("RGBA").getchannel("A")
+
+    cell_width = sheet_width // DAMAGE_DIGIT_COLUMNS
+    cell_height = sheet_height // DAMAGE_DIGIT_ROWS
+    digits: list[SpriteImage] = []
+    for index in range(10):
+        column = index % DAMAGE_DIGIT_COLUMNS
+        row = index // DAMAGE_DIGIT_COLUMNS
+        cell_left = column * cell_width
+        cell_top = row * cell_height
+        alpha_region = alpha.crop(
+            (
+                cell_left,
+                cell_top,
+                cell_left + cell_width,
+                cell_top + cell_height,
+            )
+        )
+        visible = alpha_region.getbbox()
+        if visible is None:
+            raise ValueError("Damage digit sprite contains an empty digit")
+        left, top, right, bottom = visible
+        left += cell_left
+        right += cell_left
+        top += cell_top
+        bottom += cell_top
+        source_width = right - left
+        source_height = bottom - top
+        source_bottom = sheet_height - bottom
+        digit_width = round(
+            DAMAGE_DIGIT_HEIGHT * source_width / source_height
+        )
+        digits.append(
+            SpriteImage(
+                sheet,
+                digit_width,
+                DAMAGE_DIGIT_HEIGHT,
+                (left, source_bottom, source_width, source_height),
+            )
+        )
+    return tuple(digits)
+
+
+def _draw_damage_digits(
+    digits: tuple[SpriteImage, ...],
+    value: int,
+    red_ui_center: tuple[float, float],
+    red_ui: SpriteImage,
+) -> None:
+    text = str(max(0, value))
+    images = tuple(digits[int(character)] for character in text)
+    total_width = sum(image.width for image in images)
+    total_width += DAMAGE_DIGIT_GAP * (len(images) - 1)
+    start_x = red_ui_center[0] - red_ui.width * 0.28 - total_width / 2
+    center_y = red_ui_center[1] - red_ui.height / 2 + red_ui.height * 0.38
+
+    current_x = start_x
+    for image in images:
+        image.draw(
+            current_x + image.width / 2,
+            center_y,
+        )
+        current_x += image.width + DAMAGE_DIGIT_GAP
 
 
 def _draw_camera_sprite(
@@ -150,6 +229,7 @@ def main() -> None:
             ),
             flip_horizontal=True,
         )
+        damage_digits = _load_damage_digits()
         blue_ui_center = (
             CHARACTER_UI_MARGIN + blue_ui.width / 2,
             CHARACTER_UI_MARGIN + blue_ui.height / 2,
@@ -344,6 +424,12 @@ def main() -> None:
             blue_portrait.draw(*blue_ui_center)
             red_ui.draw(*red_ui_center)
             red_portrait.draw(*red_ui_center)
+            _draw_damage_digits(
+                damage_digits,
+                dummy.damage_taken,
+                red_ui_center,
+                red_ui,
+            )
             update_canvas()
     finally:
         close_canvas()

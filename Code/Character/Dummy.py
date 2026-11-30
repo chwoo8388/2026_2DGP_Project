@@ -56,6 +56,7 @@ class Dummy:
         self._facing_left = False
         self._stun_remaining = 0.0
         self.health = self.MAX_HEALTH
+        self.damage_taken = 0
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -66,6 +67,7 @@ class Dummy:
 
     def take_hit(self, damage: int) -> None:
         self.health = max(0, self.health - damage)
+        self.damage_taken += damage
         self._stun_remaining = self.HIT_STUN_DURATION
         damage_image = (
             self._damage_left_image
