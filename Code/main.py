@@ -320,7 +320,11 @@ def main() -> None:
                     if dummy.rect.centerx >= ezra.rect.centerx
                     else -1.0
                 )
-                dummy.take_hit(ezra.attack_damage, knockback_direction)
+                dummy.take_hit(
+                    ezra.attack_damage,
+                    knockback_direction,
+                    ezra.attack_has_knockback,
+                )
                 dummy_hit_during_attack = True
 
             distance = hypot(

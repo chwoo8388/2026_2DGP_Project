@@ -253,6 +253,10 @@ class Ezra:
         return self.SKILL_DAMAGE[self._skill_stage]
 
     @property
+    def attack_has_knockback(self) -> bool:
+        return self._skill_stage == 2
+
+    @property
     def dash_effect_image(self) -> SpriteImage:
         frames = (
             self._dash_effect_frames_left

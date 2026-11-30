@@ -70,19 +70,27 @@ class Dummy:
             self.image.height,
         )
 
-    def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
+    def take_hit(
+        self,
+        damage: int,
+        knockback_direction: float = 1.0,
+        apply_knockback: bool = True,
+    ) -> None:
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
         self._stun_remaining = self.HIT_STUN_DURATION
-        direction = 1.0 if knockback_direction >= 0 else -1.0
-        self._knockback_velocity_x = direction * (
-            self.KNOCKBACK_BASE_SPEED
-            + damage * self.KNOCKBACK_SPEED_PER_DAMAGE
-        )
-        self.vertical_velocity = -(
-            self.KNOCKBACK_UP_BASE_SPEED
-            + damage * self.KNOCKBACK_UP_PER_DAMAGE
-        )
+        if apply_knockback:
+            direction = 1.0 if knockback_direction >= 0 else -1.0
+            self._knockback_velocity_x = direction * (
+                self.KNOCKBACK_BASE_SPEED
+                + damage * self.KNOCKBACK_SPEED_PER_DAMAGE
+            )
+            self.vertical_velocity = -(
+                self.KNOCKBACK_UP_BASE_SPEED
+                + damage * self.KNOCKBACK_UP_PER_DAMAGE
+            )
+        else:
+            self._knockback_velocity_x = 0.0
         damage_image = (
             self._damage_left_image
             if self._facing_left
