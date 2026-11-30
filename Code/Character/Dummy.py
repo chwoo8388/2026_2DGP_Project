@@ -83,11 +83,11 @@ class Dummy:
             direction = 1.0 if knockback_direction >= 0 else -1.0
             self._knockback_velocity_x = direction * (
                 self.KNOCKBACK_BASE_SPEED
-                + damage * self.KNOCKBACK_SPEED_PER_DAMAGE
+                + self.damage_taken * self.KNOCKBACK_SPEED_PER_DAMAGE
             )
             self.vertical_velocity = -(
                 self.KNOCKBACK_UP_BASE_SPEED
-                + damage * self.KNOCKBACK_UP_PER_DAMAGE
+                + self.damage_taken * self.KNOCKBACK_UP_PER_DAMAGE
             )
         else:
             self._knockback_velocity_x = 0.0
