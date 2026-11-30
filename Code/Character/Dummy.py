@@ -56,6 +56,10 @@ class Dummy:
             EZRA_MOVE_SPRITE_PATH, visible_height
         )
         self._move_left_image = self._move_image.flipped()
+        self._guard_image = self._load_image(
+            EZRA_SPRITE_DIR / "gud.png", visible_height
+        )
+        self._guard_left_image = self._guard_image.flipped()
         self._damage_image = self._load_image(
             EZRA_DAMAGE_SPRITE_PATH, visible_height
         )
@@ -65,6 +69,7 @@ class Dummy:
         self._hit_flash_elapsed = 0.0
         self._damage_display_remaining = 0.0
         self._hit_stop_remaining = 0.0
+        self._is_guarding = False
         self._knockback_velocity_x = 0.0
         self._is_knocked_back = False
         self.health = self.MAX_HEALTH
@@ -82,11 +87,29 @@ class Dummy:
         damage: int,
         knockback_direction: float = 1.0,
         apply_knockback: bool = True,
+        guarded: bool = False,
     ) -> None:
         if self.is_invulnerable:
             return
+        if guarded:
+            damage = 1
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
+        if guarded:
+            self._damage_display_remaining = 0.0
+            self._stun_remaining = 0.0
+            self._is_knocked_back = False
+            self._hit_flash_elapsed = 0.0
+            self._hit_stop_remaining = 0.0
+            self._knockback_velocity_x = 0.0
+            guard_image = (
+                self._guard_left_image
+                if self._facing_left
+                else self._guard_image
+            )
+            self._set_image(guard_image)
+            return
+
         self._damage_display_remaining = self.DAMAGE_DISPLAY_DURATION
         damage_image = (
             self._damage_left_image
@@ -118,6 +141,10 @@ class Dummy:
         return self._stun_remaining > 0.0
 
     @property
+    def is_guarding(self) -> bool:
+        return self._is_guarding
+
+    @property
     def hit_flash_visible(self) -> bool:
         if not self.is_invulnerable:
             return True
@@ -137,6 +164,7 @@ class Dummy:
         self._hit_flash_elapsed = 0.0
         self._damage_display_remaining = 0.0
         self._hit_stop_remaining = 0.0
+        self._is_guarding = False
         self._knockback_velocity_x = 0.0
         self._is_knocked_back = False
         self._facing_left = True
@@ -182,6 +210,7 @@ class Dummy:
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        self._is_guarding = False
         if self._is_knocked_back:
             damage_image = (
                 self._damage_left_image
@@ -230,13 +259,22 @@ class Dummy:
             self._damage_display_remaining - dt,
         )
 
-        horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
-        vertical = int(SDLK_DOWN in keys)
-        moving = horizontal != 0 or vertical != 0
-        if horizontal != 0:
-            self._facing_left = horizontal < 0
+        guarding = SDLK_DOWN in keys
+        self._is_guarding = guarding
+        input_horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
+        if input_horizontal != 0:
+            self._facing_left = input_horizontal < 0
+        horizontal = 0 if guarding else input_horizontal
+        vertical = 0
+        moving = horizontal != 0
 
-        if moving:
+        if guarding:
+            next_image = (
+                self._guard_left_image
+                if self._facing_left
+                else self._guard_image
+            )
+        elif moving:
             distance = hypot(horizontal, vertical)
             horizontal /= distance
             vertical /= distance

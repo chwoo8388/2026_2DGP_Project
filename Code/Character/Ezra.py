@@ -154,6 +154,7 @@ class Ezra:
         self._skill_frame_index = 0
         self.health = 100
         self.damage_taken = 0
+        self._is_guarding = False
         self._stun_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
@@ -207,8 +208,23 @@ class Ezra:
     def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
         if self.is_invulnerable:
             return
+        if self.is_guarding:
+            damage = 1
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
+        if self.is_guarding:
+            self._stun_remaining = 0.0
+            self._is_knocked_back = False
+            self._hit_flash_elapsed = 0.0
+            self._knockback_velocity_x = 0.0
+            guard_image = (
+                self._guard_left_image
+                if self._facing_left
+                else self._guard_image
+            )
+            self._set_image_preserving_feet(guard_image)
+            return
+
         self._stun_remaining = self.HIT_STUN_DURATION
         self._is_knocked_back = True
         self._hit_flash_elapsed = 0.0
@@ -235,11 +251,16 @@ class Ezra:
     def is_knocked_back(self) -> bool:
         return self._is_knocked_back
 
+    @property
+    def is_guarding(self) -> bool:
+        return self._is_guarding
+
     def on_landed(self) -> None:
         self._is_knocked_back = False
 
     def respawn(self, center_x: float, bottom_y: float) -> None:
         self.vertical_velocity = 0.0
+        self._is_guarding = False
         self._stun_remaining = 0.0
         self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
@@ -590,6 +611,7 @@ class Ezra:
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        self._is_guarding = False
         self._update_knockback(dt)
         skill_pressed = SDLK_j in keys
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
@@ -667,6 +689,7 @@ class Ezra:
             self._dash_cooldown_remaining - dt,
         )
         guarding = SDLK_s in keys
+        self._is_guarding = guarding
         input_horizontal = int(SDLK_d in keys) - int(SDLK_a in keys)
         if input_horizontal != 0:
             self._facing_left = input_horizontal < 0

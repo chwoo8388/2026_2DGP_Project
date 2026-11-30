@@ -453,6 +453,7 @@ def main() -> None:
                     ezra.attack_damage,
                     knockback_direction,
                     ezra.attack_has_knockback,
+                    guarded=dummy.is_guarding,
                 )
                 dummy_hit_during_attack = True
 
