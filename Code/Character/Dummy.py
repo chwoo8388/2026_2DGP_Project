@@ -24,6 +24,9 @@ class Dummy:
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
     HIT_STUN_DURATION = 0.55
+    DAMAGE_DISPLAY_DURATION = 0.55
+    DAMAGE_HIT_STOP_DURATION = 0.45
+    HIT_FLASH_INTERVAL = 0.08
     MAX_HEALTH = 100
     KNOCKBACK_BASE_SPEED = 180.0
     KNOCKBACK_SPEED_PER_DAMAGE = 18.0
@@ -59,6 +62,9 @@ class Dummy:
         self._damage_left_image = self._damage_image.flipped()
         self._facing_left = False
         self._stun_remaining = 0.0
+        self._hit_flash_elapsed = 0.0
+        self._damage_display_remaining = 0.0
+        self._hit_stop_remaining = 0.0
         self._knockback_velocity_x = 0.0
         self.health = self.MAX_HEALTH
         self.damage_taken = 0
@@ -76,10 +82,20 @@ class Dummy:
         knockback_direction: float = 1.0,
         apply_knockback: bool = True,
     ) -> None:
+        if self.is_invulnerable:
+            return
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
-        self._stun_remaining = self.HIT_STUN_DURATION
+        self._damage_display_remaining = self.DAMAGE_DISPLAY_DURATION
+        damage_image = (
+            self._damage_left_image
+            if self._facing_left
+            else self._damage_image
+        )
+        self._set_image(damage_image)
         if apply_knockback:
+            self._stun_remaining = self.HIT_STUN_DURATION
+            self._hit_flash_elapsed = 0.0
             direction = 1.0 if knockback_direction >= 0 else -1.0
             self._knockback_velocity_x = direction * (
                 self.KNOCKBACK_BASE_SPEED
@@ -91,12 +107,19 @@ class Dummy:
             )
         else:
             self._knockback_velocity_x = 0.0
-        damage_image = (
-            self._damage_left_image
-            if self._facing_left
-            else self._damage_image
-        )
-        self._set_image(damage_image)
+            self._stun_remaining = 0.0
+            self._hit_flash_elapsed = 0.0
+            self._hit_stop_remaining = self.DAMAGE_HIT_STOP_DURATION
+
+    @property
+    def is_invulnerable(self) -> bool:
+        return self._stun_remaining > 0.0
+
+    @property
+    def hit_flash_visible(self) -> bool:
+        if not self.is_invulnerable:
+            return True
+        return int(self._hit_flash_elapsed / self.HIT_FLASH_INTERVAL) % 2 == 0
 
     @property
     def hitbox(self) -> Rect:
@@ -128,8 +151,27 @@ class Dummy:
         keys: set[int],
         bounds: Rect,
     ) -> None:
+        if self._hit_stop_remaining > 0:
+            hit_stop_time = min(dt, self._hit_stop_remaining)
+            self._hit_stop_remaining = max(
+                0.0,
+                self._hit_stop_remaining - hit_stop_time,
+            )
+            self._damage_display_remaining = max(
+                0.0,
+                self._damage_display_remaining - hit_stop_time,
+            )
+            dt -= hit_stop_time
+            if dt <= 0:
+                return
+
         if self._stun_remaining > 0:
             stun_time = min(dt, self._stun_remaining)
+            self._hit_flash_elapsed += stun_time
+            self._damage_display_remaining = max(
+                0.0,
+                self._damage_display_remaining - stun_time,
+            )
             self._stun_remaining = max(
                 0.0,
                 self._stun_remaining - stun_time,
@@ -145,6 +187,11 @@ class Dummy:
             if self._stun_remaining > 0:
                 return
 
+        self._damage_display_remaining = max(
+            0.0,
+            self._damage_display_remaining - dt,
+        )
+
         horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
         vertical = int(SDLK_DOWN in keys)
         moving = horizontal != 0 or vertical != 0
@@ -155,13 +202,31 @@ class Dummy:
             distance = hypot(horizontal, vertical)
             horizontal /= distance
             vertical /= distance
-            next_image = (
-                self._move_left_image if self._facing_left else self._move_image
-            )
+            if self._damage_display_remaining > 0:
+                next_image = (
+                    self._damage_left_image
+                    if self._facing_left
+                    else self._damage_image
+                )
+            else:
+                next_image = (
+                    self._move_left_image
+                    if self._facing_left
+                    else self._move_image
+                )
         else:
-            next_image = (
-                self._idle_left_image if self._facing_left else self._idle_image
-            )
+            if self._damage_display_remaining > 0:
+                next_image = (
+                    self._damage_left_image
+                    if self._facing_left
+                    else self._damage_image
+                )
+            else:
+                next_image = (
+                    self._idle_left_image
+                    if self._facing_left
+                    else self._idle_image
+                )
 
         if vertical != 0:
             self.vertical_velocity = vertical * self.speed

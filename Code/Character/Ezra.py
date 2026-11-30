@@ -54,6 +54,7 @@ class Ezra:
     KNOCKBACK_UP_BASE_SPEED = 140.0
     KNOCKBACK_UP_PER_DAMAGE = 8.0
     HIT_STUN_DURATION = 0.55
+    HIT_FLASH_INTERVAL = 0.08
 
     def __init__(
         self,
@@ -71,6 +72,8 @@ class Ezra:
         self._idle_image = self._load_image("skill2_1.png", visible_height)
         self._idle_left_image = self._idle_image.flipped()
         self._move_image = self._load_image("move.png", visible_height)
+        self._damage_image = self._load_image("dmg.png", visible_height)
+        self._damage_left_image = self._damage_image.flipped()
         self._guard_image = self._load_image("gud.png", visible_height)
         self._guard_left_image = self._guard_image.flipped()
         self._move_left_image = self._move_image.flipped()
@@ -152,6 +155,7 @@ class Ezra:
         self.health = 100
         self.damage_taken = 0
         self._stun_remaining = 0.0
+        self._hit_flash_elapsed = 0.0
         self._knockback_velocity_x = 0.0
         self.image = self._idle_image
         self.rect = Rect(
@@ -200,9 +204,12 @@ class Ezra:
         return self._is_dashing
 
     def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
+        if self.is_invulnerable:
+            return
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
         self._stun_remaining = self.HIT_STUN_DURATION
+        self._hit_flash_elapsed = 0.0
         self._is_dashing = False
         self._is_skilling = False
         self._skill_stage = 0
@@ -215,6 +222,22 @@ class Ezra:
             self.KNOCKBACK_UP_BASE_SPEED
             + self.damage_taken * self.KNOCKBACK_UP_PER_DAMAGE
         )
+        damage_image = (
+            self._damage_left_image
+            if self._facing_left
+            else self._damage_image
+        )
+        self._set_image_preserving_feet(damage_image)
+
+    @property
+    def is_invulnerable(self) -> bool:
+        return self._stun_remaining > 0.0
+
+    @property
+    def hit_flash_visible(self) -> bool:
+        if not self.is_invulnerable:
+            return True
+        return int(self._hit_flash_elapsed / self.HIT_FLASH_INTERVAL) % 2 == 0
 
     @property
     def hitbox(self) -> Rect:
@@ -532,6 +555,7 @@ class Ezra:
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
         if self._stun_remaining > 0:
             stun_time = min(dt, self._stun_remaining)
+            self._hit_flash_elapsed += stun_time
             self._stun_remaining = max(
                 0.0,
                 self._stun_remaining - stun_time,

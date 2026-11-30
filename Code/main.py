@@ -373,6 +373,8 @@ def main() -> None:
                 screen_rect.height,
             )
             for character in characters:
+                if not character.hit_flash_visible:
+                    continue
                 render_image = character.image
                 render_rect = character.rect
                 if character is ezra and ezra.is_dashing:
