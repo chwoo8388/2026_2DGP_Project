@@ -49,6 +49,11 @@ class Ezra:
     HAMMER_IMPACT_LEFT_OFFSET_RATIO = 0.05
     SWING_EFFECT_FORWARD_OFFSET_RATIO = 0.09
     HAMMER_WIDTH_RATIO = 60 / 479
+    KNOCKBACK_BASE_SPEED = 180.0
+    KNOCKBACK_SPEED_PER_DAMAGE = 18.0
+    KNOCKBACK_UP_BASE_SPEED = 220.0
+    KNOCKBACK_UP_PER_DAMAGE = 14.0
+    HIT_STUN_DURATION = 0.3
 
     def __init__(
         self,
@@ -146,6 +151,8 @@ class Ezra:
         self._skill_frame_index = 0
         self.health = 100
         self.damage_taken = 0
+        self._stun_remaining = 0.0
+        self._knockback_velocity_x = 0.0
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -192,9 +199,22 @@ class Ezra:
     def is_dashing(self) -> bool:
         return self._is_dashing
 
-    def take_hit(self, damage: int) -> None:
+    def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
+        self._stun_remaining = self.HIT_STUN_DURATION
+        self._is_dashing = False
+        self._is_skilling = False
+        self._skill_stage = 0
+        direction = 1.0 if knockback_direction >= 0 else -1.0
+        self._knockback_velocity_x = direction * (
+            self.KNOCKBACK_BASE_SPEED
+            + damage * self.KNOCKBACK_SPEED_PER_DAMAGE
+        )
+        self.vertical_velocity = -(
+            self.KNOCKBACK_UP_BASE_SPEED
+            + damage * self.KNOCKBACK_UP_PER_DAMAGE
+        )
 
     @property
     def hitbox(self) -> Rect:
@@ -506,6 +526,31 @@ class Ezra:
     ) -> None:
         skill_pressed = SDLK_j in keys
         skill_just_pressed = skill_pressed and not self._skill_key_was_pressed
+        if self._stun_remaining > 0:
+            stun_time = min(dt, self._stun_remaining)
+            self._stun_remaining = max(
+                0.0,
+                self._stun_remaining - stun_time,
+            )
+            self.vertical_velocity = min(
+                self.vertical_velocity + self.GRAVITY * stun_time,
+                self.MAX_FALL_SPEED,
+            )
+            self.rect.x += round(self._knockback_velocity_x * stun_time)
+            self.rect.y += round(self.vertical_velocity * stun_time)
+            self._knockback_velocity_x *= max(0.0, 1.0 - 4.0 * stun_time)
+            self.rect.x = min(
+                max(self.rect.x, bounds.left),
+                bounds.right - self.rect.width,
+            )
+            self.rect.y = min(
+                max(self.rect.y, bounds.top),
+                bounds.bottom - self.rect.height,
+            )
+            self._skill_key_was_pressed = skill_pressed
+            self._dash_key_was_pressed = SDLK_l in keys
+            return
+
         self._skill_cooldown_remaining = max(
             0.0,
             self._skill_cooldown_remaining - dt,

@@ -315,7 +315,12 @@ def main() -> None:
             if attack_hitbox is None:
                 dummy_hit_during_attack = False
             elif attack_hits_dummy and not dummy_hit_during_attack:
-                dummy.take_hit(ezra.attack_damage)
+                knockback_direction = (
+                    1.0
+                    if dummy.rect.centerx >= ezra.rect.centerx
+                    else -1.0
+                )
+                dummy.take_hit(ezra.attack_damage, knockback_direction)
                 dummy_hit_during_attack = True
 
             distance = hypot(

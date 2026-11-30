@@ -25,6 +25,10 @@ class Dummy:
     MAX_FALL_SPEED = 1200.0
     HIT_STUN_DURATION = 0.3
     MAX_HEALTH = 100
+    KNOCKBACK_BASE_SPEED = 180.0
+    KNOCKBACK_SPEED_PER_DAMAGE = 18.0
+    KNOCKBACK_UP_BASE_SPEED = 220.0
+    KNOCKBACK_UP_PER_DAMAGE = 14.0
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
 
@@ -55,6 +59,7 @@ class Dummy:
         self._damage_left_image = self._damage_image.flipped()
         self._facing_left = False
         self._stun_remaining = 0.0
+        self._knockback_velocity_x = 0.0
         self.health = self.MAX_HEALTH
         self.damage_taken = 0
         self.image = self._idle_image
@@ -65,10 +70,19 @@ class Dummy:
             self.image.height,
         )
 
-    def take_hit(self, damage: int) -> None:
+    def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
         self._stun_remaining = self.HIT_STUN_DURATION
+        direction = 1.0 if knockback_direction >= 0 else -1.0
+        self._knockback_velocity_x = direction * (
+            self.KNOCKBACK_BASE_SPEED
+            + damage * self.KNOCKBACK_SPEED_PER_DAMAGE
+        )
+        self.vertical_velocity = -(
+            self.KNOCKBACK_UP_BASE_SPEED
+            + damage * self.KNOCKBACK_UP_PER_DAMAGE
+        )
         damage_image = (
             self._damage_left_image
             if self._facing_left
@@ -116,9 +130,15 @@ class Dummy:
                 self.vertical_velocity + self.GRAVITY * stun_time,
                 self.MAX_FALL_SPEED,
             )
+            self.rect.x += round(self._knockback_velocity_x * stun_time)
             self.rect.y += round(self.vertical_velocity * stun_time)
+            self._knockback_velocity_x *= max(0.0, 1.0 - 4.0 * stun_time)
             dt -= stun_time
             if self._stun_remaining > 0:
+                self.rect.x = min(
+                    max(self.rect.x, bounds.left),
+                    bounds.right - self.rect.width,
+                )
                 self.rect.y = min(
                     max(self.rect.y, bounds.top),
                     bounds.bottom - self.rect.height,
