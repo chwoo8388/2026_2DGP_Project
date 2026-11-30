@@ -249,10 +249,10 @@ class Ezra:
             else self._damage_image
         )
         self._set_image_preserving_feet(damage_image)
+        self._stun_remaining = self.HIT_STUN_DURATION
+        self._hit_flash_elapsed = 0.0
         if apply_knockback:
-            self._stun_remaining = self.HIT_STUN_DURATION
             self._is_knocked_back = True
-            self._hit_flash_elapsed = 0.0
             direction = 1.0 if knockback_direction >= 0 else -1.0
             self._knockback_velocity_x = direction * (
                 self.KNOCKBACK_BASE_SPEED
@@ -263,9 +263,7 @@ class Ezra:
                 + self.damage_taken * self.KNOCKBACK_UP_PER_DAMAGE
             )
         else:
-            self._stun_remaining = 0.0
             self._is_knocked_back = False
-            self._hit_flash_elapsed = 0.0
             self._knockback_velocity_x = 0.0
 
     @property
