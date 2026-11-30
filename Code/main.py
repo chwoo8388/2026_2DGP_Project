@@ -359,6 +359,7 @@ def main() -> None:
         pressed_keys: set[int] = set()
         show_hitboxes = True
         dummy_hit_during_attack = False
+        ezra_hit_during_attack = False
         running = True
         countdown_remaining = START_COUNTDOWN_DURATION
         previous_time = perf_counter()
@@ -407,7 +408,16 @@ def main() -> None:
                         or character in eliminated_characters
                     ):
                         continue
-                    character.update(dt, pressed_keys, screen_rect)
+                    if character is dummy:
+                        if (
+                            ezra in respawn_timers
+                            or ezra in eliminated_characters
+                        ):
+                            dummy.update(dt, set(), screen_rect)
+                        else:
+                            dummy.update_ai(dt, ezra, screen_rect)
+                    else:
+                        character.update(dt, pressed_keys, screen_rect)
                     if island.land_player(
                         character.rect,
                         previous_bottoms[character],
@@ -431,19 +441,24 @@ def main() -> None:
 
             inactive_characters = set(respawn_timers) | eliminated_characters
 
-            attack_hitbox = (
+            ezra_attack_hitbox = (
                 None
                 if countdown_active or ezra in inactive_characters
                 else ezra.attack_hitbox
             )
-            attack_hits_dummy = (
-                attack_hitbox is not None
-                and dummy not in inactive_characters
-                and attack_hitbox.intersects(dummy.hitbox)
+            dummy_attack_hitbox = (
+                None
+                if countdown_active or dummy in inactive_characters
+                else dummy.attack_hitbox
             )
-            if attack_hitbox is None:
+            ezra_attack_hits_dummy = (
+                ezra_attack_hitbox is not None
+                and dummy not in inactive_characters
+                and ezra_attack_hitbox.intersects(dummy.hitbox)
+            )
+            if ezra_attack_hitbox is None:
                 dummy_hit_during_attack = False
-            elif attack_hits_dummy and not dummy_hit_during_attack:
+            elif ezra_attack_hits_dummy and not dummy_hit_during_attack:
                 knockback_direction = (
                     1.0
                     if dummy.rect.centerx >= ezra.rect.centerx
@@ -456,6 +471,25 @@ def main() -> None:
                     guarded=dummy.is_guarding,
                 )
                 dummy_hit_during_attack = True
+            dummy_attack_hits_ezra = (
+                dummy_attack_hitbox is not None
+                and ezra not in inactive_characters
+                and dummy_attack_hitbox.intersects(ezra.hitbox)
+            )
+            if dummy_attack_hitbox is None:
+                ezra_hit_during_attack = False
+            elif dummy_attack_hits_ezra and not ezra_hit_during_attack:
+                knockback_direction = (
+                    1.0
+                    if ezra.rect.centerx >= dummy.rect.centerx
+                    else -1.0
+                )
+                ezra.take_hit(
+                    dummy.attack_damage,
+                    knockback_direction,
+                    dummy.attack_has_knockback,
+                )
+                ezra_hit_during_attack = True
 
             camera_characters = tuple(
                 character
@@ -532,14 +566,16 @@ def main() -> None:
                     continue
                 render_image = character.image
                 render_rect = character.rect
-                if character is ezra and ezra.is_dashing:
-                    render_image = ezra.dash_effect_image
+                if character.is_dashing:
+                    render_image = character.dash_effect_image
                     render_rect = Rect(
                         round(
-                            ezra.dash_effect_center[0] - render_image.width / 2
+                            character.dash_effect_center[0]
+                            - render_image.width / 2
                         ),
                         round(
-                            ezra.dash_effect_center[1] - render_image.height / 2
+                            character.dash_effect_center[1]
+                            - render_image.height / 2
                         ),
                         render_image.width,
                         render_image.height,
@@ -551,15 +587,14 @@ def main() -> None:
                     camera_offset,
                     screen_rect.height,
                 )
-                if character is ezra:
-                    for effect_image, effect_rect in ezra.skill_effects:
-                        _draw_camera_sprite(
-                            effect_image,
-                            effect_rect,
-                            camera_zoom,
-                            camera_offset,
-                            screen_rect.height,
-                        )
+                for effect_image, effect_rect in character.skill_effects:
+                    _draw_camera_sprite(
+                        effect_image,
+                        effect_rect,
+                        camera_zoom,
+                        camera_offset,
+                        screen_rect.height,
+                    )
             if show_hitboxes:
                 for character in characters:
                     if character in inactive_characters:
@@ -571,13 +606,25 @@ def main() -> None:
                         screen_rect.height,
                         (60, 220, 100),
                     )
-                if attack_hitbox is not None:
+                if ezra_attack_hitbox is not None:
                     _draw_camera_rect(
-                        attack_hitbox,
+                        ezra_attack_hitbox,
                         camera_zoom,
                         camera_offset,
                         screen_rect.height,
-                        (255, 200, 40) if attack_hits_dummy else (255, 70, 50),
+                        (255, 200, 40)
+                        if ezra_attack_hits_dummy
+                        else (255, 70, 50),
+                    )
+                if dummy_attack_hitbox is not None:
+                    _draw_camera_rect(
+                        dummy_attack_hitbox,
+                        camera_zoom,
+                        camera_offset,
+                        screen_rect.height,
+                        (255, 200, 40)
+                        if dummy_attack_hits_ezra
+                        else (255, 70, 50),
                     )
             for character, color in zip(
                 characters,

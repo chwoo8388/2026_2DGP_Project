@@ -205,14 +205,25 @@ class Ezra:
     def is_dashing(self) -> bool:
         return self._is_dashing
 
-    def take_hit(self, damage: int, knockback_direction: float = 1.0) -> None:
+    @property
+    def is_attacking(self) -> bool:
+        return self._is_skilling
+
+    def take_hit(
+        self,
+        damage: int,
+        knockback_direction: float = 1.0,
+        apply_knockback: bool = True,
+        guarded: bool = False,
+    ) -> None:
         if self.is_invulnerable:
             return
-        if self.is_guarding:
+        guarded = guarded or self.is_guarding
+        if guarded:
             damage = 1
         self.health = max(0, self.health - damage)
         self.damage_taken += damage
-        if self.is_guarding:
+        if guarded:
             self._stun_remaining = 0.0
             self._is_knocked_back = False
             self._hit_flash_elapsed = 0.0
@@ -225,27 +236,33 @@ class Ezra:
             self._set_image_preserving_feet(guard_image)
             return
 
-        self._stun_remaining = self.HIT_STUN_DURATION
-        self._is_knocked_back = True
-        self._hit_flash_elapsed = 0.0
         self._is_dashing = False
         self._is_skilling = False
         self._skill_stage = 0
-        direction = 1.0 if knockback_direction >= 0 else -1.0
-        self._knockback_velocity_x = direction * (
-            self.KNOCKBACK_BASE_SPEED
-            + self.damage_taken * self.KNOCKBACK_SPEED_PER_DAMAGE
-        )
-        self.vertical_velocity = -(
-            self.KNOCKBACK_UP_BASE_SPEED
-            + self.damage_taken * self.KNOCKBACK_UP_PER_DAMAGE
-        )
         damage_image = (
             self._damage_left_image
             if self._facing_left
             else self._damage_image
         )
         self._set_image_preserving_feet(damage_image)
+        if apply_knockback:
+            self._stun_remaining = self.HIT_STUN_DURATION
+            self._is_knocked_back = True
+            self._hit_flash_elapsed = 0.0
+            direction = 1.0 if knockback_direction >= 0 else -1.0
+            self._knockback_velocity_x = direction * (
+                self.KNOCKBACK_BASE_SPEED
+                + self.damage_taken * self.KNOCKBACK_SPEED_PER_DAMAGE
+            )
+            self.vertical_velocity = -(
+                self.KNOCKBACK_UP_BASE_SPEED
+                + self.damage_taken * self.KNOCKBACK_UP_PER_DAMAGE
+            )
+        else:
+            self._stun_remaining = 0.0
+            self._is_knocked_back = False
+            self._hit_flash_elapsed = 0.0
+            self._knockback_velocity_x = 0.0
 
     @property
     def is_knocked_back(self) -> bool:
