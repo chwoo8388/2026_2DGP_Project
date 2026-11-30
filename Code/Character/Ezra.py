@@ -51,9 +51,9 @@ class Ezra:
     HAMMER_WIDTH_RATIO = 60 / 479
     KNOCKBACK_BASE_SPEED = 180.0
     KNOCKBACK_SPEED_PER_DAMAGE = 18.0
-    KNOCKBACK_UP_BASE_SPEED = 220.0
-    KNOCKBACK_UP_PER_DAMAGE = 14.0
-    HIT_STUN_DURATION = 0.3
+    KNOCKBACK_UP_BASE_SPEED = 140.0
+    KNOCKBACK_UP_PER_DAMAGE = 8.0
+    HIT_STUN_DURATION = 0.55
 
     def __init__(
         self,
@@ -542,15 +542,7 @@ class Ezra:
             )
             self.rect.x += round(self._knockback_velocity_x * stun_time)
             self.rect.y += round(self.vertical_velocity * stun_time)
-            self._knockback_velocity_x *= max(0.0, 1.0 - 4.0 * stun_time)
-            self.rect.x = min(
-                max(self.rect.x, bounds.left),
-                bounds.right - self.rect.width,
-            )
-            self.rect.y = min(
-                max(self.rect.y, bounds.top),
-                bounds.bottom - self.rect.height,
-            )
+            self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * stun_time)
             self._skill_key_was_pressed = skill_pressed
             self._dash_key_was_pressed = SDLK_l in keys
             return

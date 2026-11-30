@@ -23,12 +23,12 @@ class Dummy:
     UI_PORTRAIT_PATH = EZRA_SPRITE_DIR.parent / "UI" / "Ezra_CharacterPortrait.png"
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
-    HIT_STUN_DURATION = 0.3
+    HIT_STUN_DURATION = 0.55
     MAX_HEALTH = 100
     KNOCKBACK_BASE_SPEED = 180.0
     KNOCKBACK_SPEED_PER_DAMAGE = 18.0
-    KNOCKBACK_UP_BASE_SPEED = 220.0
-    KNOCKBACK_UP_PER_DAMAGE = 14.0
+    KNOCKBACK_UP_BASE_SPEED = 140.0
+    KNOCKBACK_UP_PER_DAMAGE = 8.0
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
 
@@ -140,17 +140,9 @@ class Dummy:
             )
             self.rect.x += round(self._knockback_velocity_x * stun_time)
             self.rect.y += round(self.vertical_velocity * stun_time)
-            self._knockback_velocity_x *= max(0.0, 1.0 - 4.0 * stun_time)
+            self._knockback_velocity_x *= max(0.0, 1.0 - 2.0 * stun_time)
             dt -= stun_time
             if self._stun_remaining > 0:
-                self.rect.x = min(
-                    max(self.rect.x, bounds.left),
-                    bounds.right - self.rect.width,
-                )
-                self.rect.y = min(
-                    max(self.rect.y, bounds.top),
-                    bounds.bottom - self.rect.height,
-                )
                 return
 
         horizontal = int(SDLK_RIGHT in keys) - int(SDLK_LEFT in keys)
