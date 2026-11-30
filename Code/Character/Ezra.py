@@ -144,6 +144,8 @@ class Ezra:
         self._skill_finisher_elapsed = 0.0
         self._skill_elapsed = 0.0
         self._skill_frame_index = 0
+        self.health = 100
+        self.damage_taken = 0
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -189,6 +191,10 @@ class Ezra:
     @property
     def is_dashing(self) -> bool:
         return self._is_dashing
+
+    def take_hit(self, damage: int) -> None:
+        self.health = max(0, self.health - damage)
+        self.damage_taken += damage
 
     @property
     def hitbox(self) -> Rect:

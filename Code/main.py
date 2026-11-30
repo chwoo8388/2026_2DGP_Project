@@ -101,15 +101,20 @@ def _load_damage_digits() -> tuple[SpriteImage, ...]:
 def _draw_damage_digits(
     digits: tuple[SpriteImage, ...],
     value: int,
-    red_ui_center: tuple[float, float],
-    red_ui: SpriteImage,
+    ui_center: tuple[float, float],
+    ui: SpriteImage,
+    on_left: bool = False,
 ) -> None:
     text = str(max(0, value))
     images = tuple(digits[int(character)] for character in text)
     total_width = sum(image.width for image in images)
     total_width += DAMAGE_DIGIT_GAP * (len(images) - 1)
-    start_x = red_ui_center[0] - red_ui.width * 0.28 - total_width / 2
-    center_y = red_ui_center[1] - red_ui.height / 2 + red_ui.height * 0.38
+    horizontal_offset = ui.width * 0.28
+    if on_left:
+        start_x = ui_center[0] - horizontal_offset - total_width / 2
+    else:
+        start_x = ui_center[0] + horizontal_offset - total_width / 2
+    center_y = ui_center[1] - ui.height / 2 + ui.height * 0.38
 
     current_x = start_x
     for image in images:
@@ -422,6 +427,12 @@ def main() -> None:
             )
             blue_ui.draw(*blue_ui_center)
             blue_portrait.draw(*blue_ui_center)
+            _draw_damage_digits(
+                damage_digits,
+                ezra.damage_taken,
+                blue_ui_center,
+                blue_ui,
+            )
             red_ui.draw(*red_ui_center)
             red_portrait.draw(*red_ui_center)
             _draw_damage_digits(
@@ -429,6 +440,7 @@ def main() -> None:
                 dummy.damage_taken,
                 red_ui_center,
                 red_ui,
+                on_left=True,
             )
             update_canvas()
     finally:
