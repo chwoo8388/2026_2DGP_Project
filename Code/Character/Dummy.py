@@ -24,6 +24,7 @@ class Dummy:
     GRAVITY = 1800.0
     MAX_FALL_SPEED = 1200.0
     HIT_STUN_DURATION = 0.3
+    MAX_HEALTH = 100
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
 
@@ -54,6 +55,7 @@ class Dummy:
         self._damage_left_image = self._damage_image.flipped()
         self._facing_left = False
         self._stun_remaining = 0.0
+        self.health = self.MAX_HEALTH
         self.image = self._idle_image
         self.rect = Rect(
             round(center[0] - self.image.width / 2),
@@ -62,7 +64,8 @@ class Dummy:
             self.image.height,
         )
 
-    def take_hit(self) -> None:
+    def take_hit(self, damage: int) -> None:
+        self.health = max(0, self.health - damage)
         self._stun_remaining = self.HIT_STUN_DURATION
         damage_image = (
             self._damage_left_image

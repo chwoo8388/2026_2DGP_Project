@@ -39,6 +39,7 @@ class Ezra:
     SKILL_FINISHER_WINDOW = 0.5
     SKILL_COOLDOWN = 0.4
     SKILL_FRAME_DURATIONS = (0.18, 0.28)
+    SKILL_DAMAGE = (6, 6, 10)
     HITBOX_WIDTH_RATIO = 0.7
     HITBOX_HEIGHT_RATIO = 0.9
     ATTACK_WIDTH_RATIO = 1.5
@@ -220,6 +221,10 @@ class Ezra:
             width,
             height,
         )
+
+    @property
+    def attack_damage(self) -> int:
+        return self.SKILL_DAMAGE[self._skill_stage]
 
     @property
     def dash_effect_image(self) -> SpriteImage:

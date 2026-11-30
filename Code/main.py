@@ -230,7 +230,7 @@ def main() -> None:
             if attack_hitbox is None:
                 dummy_hit_during_attack = False
             elif attack_hits_dummy and not dummy_hit_during_attack:
-                dummy.take_hit()
+                dummy.take_hit(ezra.attack_damage)
                 dummy_hit_during_attack = True
 
             distance = hypot(
