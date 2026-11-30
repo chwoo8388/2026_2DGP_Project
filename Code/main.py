@@ -35,7 +35,8 @@ CHARACTER_MARKER_GAP = 8
 CHARACTER_MARKER_COLORS = ((40, 120, 255), (255, 70, 70))
 CHARACTER_HIDE_DISTANCE = 1300
 RESPAWN_DELAY = 0.5
-RESPAWN_HEIGHT = 300
+RESPAWN_HEIGHT = 100
+RESPAWN_SPREAD = 200
 PLATFORM_WIDTH_IN_CHARACTER_HEIGHTS = 6
 TILE_SIZE_MULTIPLIER = 1.5
 ISLAND_VERTICAL_POSITION_RATIO = 0.8
@@ -269,7 +270,8 @@ def main() -> None:
         )
         characters = (ezra, dummy)
         respawn_x_positions = {
-            character: character.rect.centerx for character in characters
+            ezra: ezra.rect.centerx - RESPAWN_SPREAD / 2,
+            dummy: dummy.rect.centerx + RESPAWN_SPREAD / 2,
         }
         respawn_timers: dict[Ezra | Dummy, float] = {}
 
